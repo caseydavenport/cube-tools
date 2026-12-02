@@ -1,5 +1,3 @@
-// Copyright (c) 2026 Tigera, Inc. All rights reserved.
-
 import React from 'react';
 import "./components.css";
 
