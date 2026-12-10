@@ -5,7 +5,7 @@
 export const ALL_SOURCES = [
   "decks", "cube", "drafts", "archetypeMatchups",
   "cardStats",
-  "colorStats", "colorStatsOverTime", "colorMatchups",
+  "colorStats", "colorStatsOverTime", "colorMatchups", "colorsPlayed",
   "archetypeStats", "archetypeStatsOverTime", "playerStats", "deckCharts",
 ]
 
@@ -13,7 +13,7 @@ export const ALL_SOURCES = [
 // summary, and cube feeds the filter's card suggestions.
 export const VIEW_SOURCES = {
   cards: ["decks", "cube", "drafts", "cardStats", "archetypeStats"],
-  colors: ["decks", "cube", "colorStats", "colorStatsOverTime", "colorMatchups"],
+  colors: ["decks", "cube", "colorStats", "colorStatsOverTime", "colorMatchups", "colorsPlayed"],
   types: ["decks", "cube", "archetypeMatchups", "archetypeStats", "archetypeStatsOverTime", "deckCharts"],
   deckstats: ["decks", "cube", "drafts", "archetypeStats", "deckCharts"],
   players: ["decks", "cube", "playerStats"],

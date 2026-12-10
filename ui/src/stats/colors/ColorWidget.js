@@ -13,6 +13,7 @@ import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement
 import { ColorStatsTable, TableHeader } from "./ColorStatsTable.js"
 import { ColorPerformanceDeltaChart, ColorTrendChart, selectedColorRows } from "./ColorRateCharts.js"
 import { ColorMatchupHeatmap } from "./ColorMatchupHeatmap.js"
+import { ColorsPlayedTable } from "./ColorsPlayedTable.js"
 import { FinishesChart } from "../finishes/FinishesChart.js"
 import { colorFinishRows } from "./colorFinishes.js"
 import { MAX_PICKED, TREND_MEASURES, groupsFor, needsPicker, shownGroups } from "./colorTrendModel.js"
@@ -41,7 +42,7 @@ function measureLabel(value) {
   return TREND_MEASURES[0].label
 }
 
-// COLOR_TABS are the Colors page's tabs. The last three are built from match
+// COLOR_TABS are the Colors page's tabs. The last four are built from match
 // results, so cubes without them don't offer them.
 const COLOR_TABS = [
   { id: "table", label: COLORS_COPY.widget.tabTable },
@@ -49,11 +50,13 @@ const COLOR_TABS = [
   { id: "finishes", label: COLORS_COPY.widget.tabFinishes, needs: ["results"] },
   { id: "net", label: COLORS_COPY.widget.tabNet, needs: ["results"] },
   { id: "matchups", label: COLORS_COPY.widget.tabMatchups, needs: ["results"] },
+  { id: "played", label: "Colors played", needs: ["results"] },
 ]
 
 // ColorWidget is the Colors page: the color controls, then one tab at a time,
 // the stats table, how often each group is built over time, how their decks
-// finished, the win rate against average, or the matchup heatmap.
+// finished, the win rate against average, the matchup heatmap, or win rate by
+// number of colors played.
 export function ColorWidget(input) {
   const [tab, setTab] = React.useState("table")
   const tabs = React.useMemo(() => visibleItems(COLOR_TABS, input.info), [input.info])
@@ -67,12 +70,20 @@ export function ColorWidget(input) {
     shown = tab
   }
 
+  // The colors-played table counts colors its own way, so none of the color controls apply to it.
+  let controls = (
+    <div className="controls-panel">
+      <TableHeader {...input} />
+    </div>
+  )
+  if (shown === "played") {
+    controls = null
+  }
+
   return (
     <div className="analyze-page">
       <TabNav tabs={tabs} active={shown} onChange={setTab} />
-      <div className="controls-panel">
-        <TableHeader {...input} />
-      </div>
+      {controls}
       <ColorTab tab={shown} input={input} />
     </div>
   );
@@ -98,6 +109,13 @@ function ColorTab({ tab, input }) {
   }
   if (tab === "matchups") {
     return <ColorMatchupHeatmap matchupData={input.colorMatchupData} colorType={input.colorTypeSelection} colorMode={input.colorMode} />
+  }
+  if (tab === "played") {
+    return (
+      <SectionCard title="Win rate by colors played">
+        <ColorsPlayedTable thresholds={input.colorsPlayedData} confidence={input.winConfidence} />
+      </SectionCard>
+    )
   }
   return (
     <SectionCard title={input.copy.colorStats}>

@@ -79,7 +79,7 @@ export function StatsViewer(props) {
 
   const {
     decks, decksLoaded, cube, archetypeMatchups, cardData, cardSearch,
-    colorMatchupData,
+    colorMatchupData, colorsPlayedData,
     parsed, graphData, failed, deckCharts,
   } = data;
 
@@ -156,6 +156,7 @@ export function StatsViewer(props) {
         selectedBucket={selectedBucket}
         show={true}
         colorMatchupData={colorMatchupData}
+        colorsPlayedData={colorsPlayedData}
       />
     )
   } else if (props.view === "types") {

@@ -270,11 +270,19 @@ export function useStatsData(filters, props, refresh, view, cardQuery) {
     })).then(response => response.matchups || {}),
     [startDate, endDate, minDraftSize, colorMode, heatmapType, winConfidence, match, refresh], NO_OBJECT);
 
+  // Win rate by number of colors played, once per card-count threshold.
+  const colorsPlayedSource = useLoaded(cubeID, needs("colorsPlayed"),
+    () => fetchJson(statsUrl(cubeID, "colors-played", {
+      start: startDate, end: endDate, size: minDraftSize, confidence: winConfidence, match,
+    })).then(response => response.thresholds || []),
+    [startDate, endDate, minDraftSize, winConfidence, match, refresh], NO_LIST);
+
   // Each source by its name in viewSources.js, to list the ones that failed.
   const sources = {
     decks: decksSource, cube: cubeSource, drafts: draftsSource, archetypeMatchups: matchupsSource,
     cardStats: cardStatsSource,
     colorStats: colorStatsSource, colorStatsOverTime: colorStatsOverTimeSource, colorMatchups: colorMatchupsSource,
+    colorsPlayed: colorsPlayedSource,
     archetypeStats: archetypeStatsSource, archetypeStatsOverTime: archetypeStatsOverTimeSource,
     playerStats: playerStatsSource, deckCharts: deckChartsSource,
   };
@@ -294,6 +302,7 @@ export function useStatsData(filters, props, refresh, view, cardQuery) {
   const deckCharts = deckChartsSource.value;
   const playerData = playerStatsSource.value;
   const colorMatchupData = colorMatchupsSource.value;
+  const colorsPlayedData = colorsPlayedSource.value;
 
   // Derived Data
   const filteredDecks = useMemo(() => {
@@ -337,7 +346,7 @@ export function useStatsData(filters, props, refresh, view, cardQuery) {
 
   return {
     decks, decksLoaded, cube, drafts, archetypeMatchups, cardData, cardSearch,
-    colorData, colorDataBucketed, colorMatchupData,
+    colorData, colorDataBucketed, colorMatchupData, colorsPlayedData,
     parsed, graphData, draftLogs, failed, deckCharts,
   };
 }
