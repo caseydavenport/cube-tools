@@ -10,6 +10,7 @@ import { MinWinningPctDecks, Pct, SortFunc } from "../../utils/Utils.js"
 import { HoverInfo } from "../../components/kit/HoverInfo.js"
 import { HoverStats } from "../../components/kit/HoverStats.js"
 import { WinRateCell } from "../../components/kit/WinRateCell.js"
+import { TrophyCell } from "../TrophyCell.js"
 import { visibleItems } from "../../utils/dataKinds.js"
 import { shownTab, splitArchetypes } from "./archetypeTabs.js"
 import "../stats.css"
@@ -40,6 +41,13 @@ const ARCHETYPE_COLUMNS = [
     tip: ARCHETYPES_COPY.statsTable.winningPct.tip,
     needs: ["results"],
     cell: (t) => <WinningRecordsCell key="winning_pct" row={t} />,
+  },
+  {
+    id: "trophies",
+    text: "Trophies",
+    tip: "Decks with this archetype or tag that went undefeated: 3+ match wins with no losses or draws. Click the count to see those decks.",
+    needs: ["results"],
+    cell: (t, input) => <TrophyCell key="trophies" count={t.trophies} term={`arch:"${t.type}"`} nav={input.trophyNav} />,
   },
   {
     id: "bayes_win",
@@ -101,6 +109,8 @@ function archetypeSortValue(t, sortBy) {
       return t.bayesian_win_percent
     case "shared":
       return t.avg_shared
+    case "trophies":
+      return t.trophies
     case "winning_pct":
       if (t.count >= MinWinningPctDecks) {
         return t.winning / t.count
@@ -203,7 +213,7 @@ export function ArchetypeStatsTable(input) {
       <div className="table-scroll">
         <table className="widget-table">
           <ArchetypeTableHeader columns={columns} onHeaderClick={input.onHeaderClick} />
-          <ArchetypeTableRows columns={columns} data={rows} sortBy={input.sortBy} cube={input.cube} confidence={input.confidence} />
+          <ArchetypeTableRows columns={columns} data={rows} sortBy={input.sortBy} cube={input.cube} confidence={input.confidence} trophyNav={input.trophyNav} />
         </table>
       </div>
     </TabbedPanel>

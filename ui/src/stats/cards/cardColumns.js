@@ -7,6 +7,7 @@ import { HoverStats } from "../../components/kit/HoverStats.js"
 import { ColorImages } from "../../utils/Colors.js"
 import { CardMainboardTooltipContent } from "./CardTooltip.js"
 import { CardLink } from "../../components/CardLink.js"
+import { TrophyCell } from "../TrophyCell.js"
 import { NEW_CARD_DRAFTS, isNewCard as isNewDraftCount } from "../../cards/newCard.js"
 import { CARDS_COPY } from "./copy.js"
 import { POPULARITY_TIP, macroDecks, macroShare, popularityLabel } from "./cardFilters.js"
@@ -276,6 +277,11 @@ export const OVERVIEW_COLUMNS = [
   { id: "popularity", text: "Popularity", tip: POPULARITY_TIP, cell: popularityCell },
   { needs: ["sideboards"], id: "elo", text: CARDS_COPY.columns.pickElo.text, tip: CARDS_COPY.columns.pickElo.tip, cell: (c, i, k) => valueCell(c, i, k, c.elo) },
   { needs: ["results"], id: "wins", text: CARDS_COPY.columns.winPct.text, tip: CARDS_COPY.columns.winPct.tip, cell: winPctCell },
+  {
+    needs: ["results"], id: "trophies", text: "Trophies",
+    tip: "Decks that mainboarded the card and went undefeated: 3+ match wins with no losses or draws. Click the count to see those decks.",
+    cell: (c, i, k) => <TrophyCell key={k} count={c.trophies} term={`card:"${c.name}"`} nav={i.trophyNav} />,
+  },
 ]
 
 export const METADATA_COLUMNS = [

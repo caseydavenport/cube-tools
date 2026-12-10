@@ -467,6 +467,34 @@
   margin: 0.75rem 0 0;
 }
 
+/* A row's trophy count with its icon; a zero count is muted. */
+.trophy-cell {
+  white-space: nowrap;
+}
+
+.trophy-cell a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.trophy-cell a:hover {
+  text-decoration: underline;
+}
+
+.trophy-icon {
+  color: var(--se-warn);
+  margin-right: 0.3em;
+  vertical-align: -2px;
+}
+
+.trophy-cell-empty {
+  color: var(--se-muted);
+}
+
+.trophy-cell-empty .trophy-icon {
+  opacity: 0.4;
+}
+
 /* The method comparison's controls: the method chips, then the mirror switch. */
 .colors-methods-controls {
   display: flex;

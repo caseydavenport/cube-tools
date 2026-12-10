@@ -77,6 +77,9 @@ var colorValues = []string{"w", "u", "b", "r", "g", "m", "c"}
 // switch.
 var popularities = []string{"popular", "typical", "niche"}
 
+// finishes are the finish: choices, the ways a deck's matches can go.
+var finishes = []string{"trophy", "winning", "losing", "last"}
+
 // keywords is every search keyword. Scryfall's names come first, with the
 // older cube-tools spellings as aliases so saved links keep working.
 var keywords = []*Keyword{
@@ -252,6 +255,13 @@ var keywords = []*Keyword{
 		Description: "Builds a package: enough cards on both sides of one of its wires. A bare package: means any.",
 		Example:     "package:graveyard",
 		matchDeck:   func(d deckSubject, t *term) bool { return d.buildsPackage(t.value) },
+	},
+	{
+		Name: "finish", Scope: ScopeDeck, Kind: ValueChoice,
+		Description: "How the deck's matches went: trophy (3+ wins, no losses or draws), winning, losing, or last (no wins, 3+ losses).",
+		Example:     "finish:trophy",
+		Values:      finishes,
+		matchDeck:   func(d deckSubject, t *term) bool { return slices.Contains(d.deck.Finishes(), t.value) },
 	},
 }
 

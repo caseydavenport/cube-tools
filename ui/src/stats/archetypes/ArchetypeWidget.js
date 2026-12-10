@@ -170,6 +170,7 @@ export function ArchetypeWidget(input) {
         confidence={input.winConfidence}
         tab={tableTab}
         onTab={setTableTab}
+        trophyNav={input.trophyNav}
       />
     )
   } else if (shown === "finishes") {

@@ -175,9 +175,20 @@ function ColorTab({ tab, input }) {
         selectedBucket={input.selectedBucket}
         info={input.info}
         confidence={input.winConfidence}
+        colorMode={input.colorMode}
+        trophyNav={tableTrophyNav(input)}
       />
     </SectionCard>
   )
+}
+
+// tableTrophyNav is the trophy links' nav for the stats table. A single time
+// bucket's counts don't match the page's date range, so they get no links.
+function tableTrophyNav(input) {
+  if (input.selectedBucket !== "ALL") {
+    return null
+  }
+  return input.trophyNav
 }
 
 // FinishesCard shows how each color group's decks finished, for the shown

@@ -213,15 +213,16 @@ func TestPartsAndString(t *testing.T) {
 
 // fakeDeck is a deck for deck query tests.
 type fakeDeck struct {
-	player  string
-	group   string
-	labels  []string
-	size    int
-	main    []types.Card
-	side    []types.Card
-	colors  string
-	events  []string
-	draftID int
+	player   string
+	group    string
+	labels   []string
+	size     int
+	main     []types.Card
+	side     []types.Card
+	colors   string
+	events   []string
+	draftID  int
+	finishes []string
 }
 
 func (d fakeDeck) GetPlayer() string {
@@ -264,6 +265,10 @@ func (d fakeDeck) GetDraftID() int {
 	return d.draftID
 }
 
+func (d fakeDeck) Finishes() []string {
+	return d.finishes
+}
+
 // cardNamed finds a test card by name.
 func cardNamed(name string) types.Card {
 	i := slices.IndexFunc(testCards, func(c types.Card) bool { return c.Name == name })
@@ -273,14 +278,15 @@ func cardNamed(name string) types.Card {
 // testDeck is a mono-red-splash-blue aggro deck with a cheap instant and a
 // creature, but no cheap creature.
 var testDeck = fakeDeck{
-	player: "Joan Jett",
-	group:  "The Crew",
-	labels: []string{"aggro", "burn"},
-	size:   8,
-	main:   []types.Card{cardNamed("Lightning Bolt"), cardNamed("Fire // Ice"), {Name: "Big Guy", Types: []string{"Creature"}, CMC: 5}},
-	side:   []types.Card{cardNamed("Counterspell")},
-	colors: "UR",
-	events: []string{"ccc2025", "Cube Con"},
+	player:   "Joan Jett",
+	group:    "The Crew",
+	labels:   []string{"aggro", "burn"},
+	size:     8,
+	main:     []types.Card{cardNamed("Lightning Bolt"), cardNamed("Fire // Ice"), {Name: "Big Guy", Types: []string{"Creature"}, CMC: 5}},
+	side:     []types.Card{cardNamed("Counterspell")},
+	colors:   "UR",
+	events:   []string{"ccc2025", "Cube Con"},
+	finishes: []string{"winning"},
 }
 
 // deckCase is a deck query and whether testDeck matches it.
@@ -293,6 +299,9 @@ func TestDeckQueries(t *testing.T) {
 	cases := []deckCase{
 		{"arch:aggro", true},
 		{"arch:control", false},
+		{"finish:winning", true},
+		{"finish:trophy", false},
+		{"-finish:trophy", true},
 		{"arch!=control", true},
 		{`player:"Joan Jett"`, true},
 		{"player:joan", false},

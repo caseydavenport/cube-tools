@@ -491,3 +491,25 @@ func TestMatchResultsFromCounts(t *testing.T) {
 	assert.Equal(t, 0, d.MatchLosses())
 	assert.Equal(t, 2, d.MatchDraws())
 }
+
+// recordDeck is a deck that won and lost whole matches against unnamed opponents.
+func recordDeck(wins, losses int) *Deck {
+	d := NewDeck()
+	d.Player = "Freddie"
+	for range wins {
+		d.Matches = append(d.Matches, Match{Wins: 2})
+	}
+	for range losses {
+		d.Matches = append(d.Matches, Match{Losses: 2})
+	}
+	return d
+}
+
+// A 3-0 deck is a trophy and winning, a 2-1 deck only winning, and a 0-3
+// deck losing and last.
+func TestFinishes(t *testing.T) {
+	assert.Equal(t, []string{"trophy", "winning"}, recordDeck(3, 0).Finishes())
+	assert.Equal(t, []string{"winning"}, recordDeck(2, 1).Finishes())
+	assert.Equal(t, []string{"losing", "last"}, recordDeck(0, 3).Finishes())
+	assert.Empty(t, recordDeck(0, 0).Finishes())
+}

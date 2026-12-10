@@ -16,6 +16,8 @@ import { noDecksMatch } from "../stats/statsSummary.js"
 import { EmptyState } from "../components/kit/EmptyState.js"
 import { LoadFailedNotice } from "../stats/LoadFailedNotice.js"
 import { COLORS_COPY } from "../stats/colors/copy.js"
+import { matchWithDeckColors } from "../stats/statsUrls.js"
+import { CheckboxesToColors } from "../utils/Utils.js"
 
 // COPY holds the text the stats pages add around their widgets: page titles,
 // the toolbar, and its settings.
@@ -108,6 +110,14 @@ export function StatsViewer(props) {
     setColorCheckboxes(updated)
   }
 
+  // trophyNav is what a table's trophy link needs: the cube, dates, the
+  // filter its numbers were computed with, and how to set a followed link's
+  // filter. The archetype stats also add the color checkboxes as dc: terms.
+  const trophyNav = {
+    cube: cubeID, start: props.startDate, end: props.endDate, match: debouncedMatchStr, onMatch: props.onLinkMatch,
+  }
+  const archetypeTrophyNav = { ...trophyNav, match: matchWithDeckColors(debouncedMatchStr, CheckboxesToColors(colorCheckboxes)) }
+
   const playerNames = useMemo(() => {
     let seen = new Set();
     for (let deck of decks) {
@@ -160,6 +170,7 @@ export function StatsViewer(props) {
         colorMatchupData={colorMatchupData}
         colorsPlayedData={colorsPlayedData}
         colorMethodsData={colorMethodsData}
+        trophyNav={trophyNav}
       />
     )
   } else if (props.view === "types") {
@@ -171,6 +182,7 @@ export function StatsViewer(props) {
         show={true} bucketSize={bucketSize} matchups={archetypeMatchups}
         dropdownSelection={colorTypeSelection}
         sortBy={sortBy} onHeaderClick={(e) => setSortBy(e.currentTarget.id)}
+        trophyNav={archetypeTrophyNav}
       />
     )
   } else if (props.view === "cards") {
@@ -184,6 +196,7 @@ export function StatsViewer(props) {
         popularityFilter={popularityFilter} onPopularityFilterSelected={(e) => setPopularityFilter(e.target.value)}
         onSelected={(e) => setCardWidgetSelection(e.target.value)}
         onCardSelected={(e) => navigate(cardPageHref(cubeID, e.currentTarget.id))}
+        trophyNav={trophyNav}
         selectedCard={selectedCard}
         colorSelection={cardWidgetColorSelection} onColorSelected={(e) => setCardWidgetColorSelection(e.target.value)}
         minDrafts={minDrafts} onMinDraftsSelected={(e) => setMinDrafts(e.target.value)}

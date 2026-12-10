@@ -400,6 +400,27 @@ func (d *Deck) BottomHalf() int {
 	return 0
 }
 
+// Finishes names how the deck's matches went, for the finish: search term:
+// "trophy", "winning", "losing" and "last", as Trophies, TopHalf, BottomHalf
+// and LastPlace decide. A trophy deck is also winning, and a last-place deck
+// is also losing.
+func (d *Deck) Finishes() []string {
+	var finishes []string
+	if d.Trophies() == 1 {
+		finishes = append(finishes, "trophy")
+	}
+	if d.TopHalf() == 1 {
+		finishes = append(finishes, "winning")
+	}
+	if d.BottomHalf() == 1 {
+		finishes = append(finishes, "losing")
+	}
+	if d.LastPlace() == 1 {
+		finishes = append(finishes, "last")
+	}
+	return finishes
+}
+
 // GetColors returns the deck's colors: the explicit Colors when set, otherwise
 // the union of the mainboard cards' colors, skipping hybrid cards since they
 // may be played for just one of their colors.

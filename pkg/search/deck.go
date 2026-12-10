@@ -26,6 +26,10 @@ type Deck interface {
 	// GetDraftID returns the draft the deck was played in, which decides
 	// which packages its draft's cube list supported.
 	GetDraftID() int
+
+	// Finishes names how the deck's matches went: any of "trophy",
+	// "winning", "losing" and "last".
+	Finishes() []string
 }
 
 // DeckOptions are what a deck query needs beyond the deck.

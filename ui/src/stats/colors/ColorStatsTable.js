@@ -4,6 +4,7 @@ import React from 'react'
 import { ChoiceHeader, DropdownHeader } from "../../components/Dropdown.js"
 import { HoverInfo } from "../../components/kit/HoverInfo.js"
 import { WinRateCell } from "../../components/kit/WinRateCell.js"
+import { TrophyCell } from "../TrophyCell.js"
 import { Group } from "@mantine/core"
 import { ColorImages } from "../../utils/Colors.js"
 import { colorName } from "../../utils/colorNames.js"
@@ -49,6 +50,13 @@ const COLOR_COLUMNS = [
     cell: (color) => <td key="decks">{color.num_decks}</td>,
   },
   {
+    id: "trophies",
+    text: "Trophies",
+    tip: "Decks in this row that went undefeated: 3+ match wins with no losses or draws. Click the count to see those decks. Primary pair mode has no deck filter to match, so its counts don't link.",
+    needs: ["results"],
+    cell: (color, input) => <TrophyCell key="trophies" count={color.trophies} term={colorRowTerm(color.color, input.colorMode)} nav={input.trophyNav} />,
+  },
+  {
     id: "picks",
     text: COLORS_COPY.statsTable.pickPct.text,
     tip: COLORS_COPY.statsTable.pickPct.tip,
@@ -69,6 +77,21 @@ const COLOR_COLUMNS = [
 // when pairs or trios are shown. Header and cells both come from this list.
 function shownColumns(info, colorType) {
   return COLOR_COLUMNS.filter(column => colorColumnShown(column, info, colorType))
+}
+
+// colorRowTerm is the deck filter that picks out a row's decks under the color
+// mode: decks containing its colors for inclusive, exactly its colors for
+// exact. Primary pairs come from mana symbols the filter can't see, so they
+// get none.
+function colorRowTerm(colors, colorMode) {
+  const letters = colors.toLowerCase()
+  if (colorMode === "inclusive") {
+    return `dc>=${letters}`
+  }
+  if (colorMode === "exact") {
+    return `dc=${letters}`
+  }
+  return null
 }
 
 // ColorCell shows a row's color pips, with the guild or shard name in small
@@ -97,6 +120,8 @@ function colorSortValue(color, sortBy) {
     return color.total_pick_percentage
   } else if (sortBy === "bayes_win") {
     return color.bayesian_win_percent
+  } else if (sortBy === "trophies") {
+    return color.trophies
   }
   return color.build_percent
 }
