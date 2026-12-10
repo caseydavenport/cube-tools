@@ -35,6 +35,8 @@ const COPY = {
   drafts: "drafts",
   decks: "decks",
   players: "players",
+  matches: "matches",
+  games: "games",
   colorStats: "Color stats",
   noMatchingDecks: "No decks match this filter",
   loadFailed: "Some of this page's data didn't load.",

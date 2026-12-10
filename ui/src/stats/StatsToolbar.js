@@ -8,13 +8,13 @@ import { PageToolbar } from "../toolbar/PageToolbar.js"
 import { statsSummary } from "./statsSummary.js"
 import "./stats.css"
 
-// SummaryLine is the muted count of drafts, decks, and players the page's
-// numbers come from, after the date range and deck filter.
+// SummaryLine is the muted count of drafts, decks, players, matches and games
+// the page's numbers come from, after the date range and deck filter.
 function SummaryLine({ decks, copy }) {
   const summary = statsSummary(decks)
   return (
     <Text size="sm" c="dimmed" className="stats-summary">
-      {summary.drafts} {copy.drafts} · {summary.decks} {copy.decks} · {summary.players} {copy.players}
+      {summary.drafts} {copy.drafts} · {summary.decks} {copy.decks} · {summary.players} {copy.players} · {summary.matches} {copy.matches} · {summary.games} {copy.games}
     </Text>
   )
 }
