@@ -25,6 +25,7 @@ export function MapView({ nodes, edges, nodeColor, hoveredId, selectedId, highli
   const containerRef = useRef(null)
   const rendererRef = useRef(null)
   const [hoverSide, setHoverSide] = useState(null)
+  const [webgl] = useState(hasWebGL)
 
   // Layout runs only when the data changes, never on hover or a scheme switch.
   const graph = useMemo(() => {
@@ -39,6 +40,10 @@ export function MapView({ nodes, edges, nodeColor, hoveredId, selectedId, highli
   latest.current = { graph, nodeColor, hoveredId, selectedId, highlightIds, onHover, onSelect }
 
   useEffect(() => {
+    // Without WebGL, Sigma crashes on its first draw call, so skip it.
+    if (!webgl) {
+      return
+    }
     const container = containerRef.current
     const renderer = new Sigma(graph, container, {
       allowInvalidContainer: true,
@@ -80,7 +85,7 @@ export function MapView({ nodes, edges, nodeColor, hoveredId, selectedId, highli
       renderer.kill()
       rendererRef.current = null
     }
-  }, [graph])
+  }, [graph, webgl])
 
   // Repaint when the focus, the color rule or the scheme changes.
   useEffect(() => {
@@ -106,6 +111,15 @@ export function MapView({ nodes, edges, nodeColor, hoveredId, selectedId, highli
     setHoverSide(previewSide(point.x, containerRef.current.clientWidth))
   }, [hoveredId, renderHover, graph])
 
+  // The browser can turn WebGL off, such as after repeated GPU crashes.
+  if (!webgl) {
+    return (
+      <div className="map-view map-view-unavailable">
+        The map needs WebGL, which this browser has turned off. Check chrome://gpu, or restart the browser.
+      </div>
+    )
+  }
+
   return (
     <div className="map-view">
       <div ref={containerRef} className="map-view-canvas" />
@@ -113,6 +127,22 @@ export function MapView({ nodes, edges, nodeColor, hoveredId, selectedId, highli
       {hoverSide && hoveredId && <HoverPreview side={hoverSide}>{renderHover(hoveredId)}</HoverPreview>}
     </div>
   )
+}
+
+// hasWebGL reports whether the browser will hand out a WebGL context, trying
+// the same kinds Sigma does. It frees the test context right away, since
+// browsers cap how many can be live.
+function hasWebGL() {
+  const canvas = document.createElement("canvas")
+  const gl = canvas.getContext("webgl2") || canvas.getContext("webgl") || canvas.getContext("experimental-webgl")
+  if (!gl) {
+    return false
+  }
+  const lose = gl.getExtension("WEBGL_lose_context")
+  if (lose) {
+    lose.loseContext()
+  }
+  return true
 }
 
 // HoverPreview shows its children in one top corner of the canvas, "left" or

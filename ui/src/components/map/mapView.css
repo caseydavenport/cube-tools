@@ -1,4 +1,5 @@
 .map-view { flex: 1; min-height: 0; position: relative; cursor: grab; }
+.map-view-unavailable { display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; cursor: default; color: var(--mantine-color-dimmed); }
 .map-view-canvas { position: absolute; inset: 0; }
 .map-hover { position: absolute; top: 12px; width: 180px; z-index: 5; pointer-events: none; }
 .map-hover-left { left: 12px; }
