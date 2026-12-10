@@ -4,6 +4,7 @@ import { Button, Group, Menu, Text, TextInput, UnstyledButton } from "@mantine/c
 import { IconRefresh, IconSelector } from "@tabler/icons-react"
 import { switchCubeInPath } from "./paths.js"
 import { parseCubeCobraInput } from "../welcome/cubecobra.js"
+import { useCubeCover } from "../utils/useCubeCover.js"
 
 // CubeCobra cubes have ids like "cc:polyversal"; local cubes have plain ids.
 const CC_PREFIX = "cc:"
@@ -84,13 +85,15 @@ function useCubeCobraRefresh(cube) {
   return { refreshing, message, refresh }
 }
 
-// SwitcherButton is what the sidebar shows for the current cube: a logo square,
-// and when expanded, the cube's name and where it comes from. Menu.Target hands
-// it a click handler and ref as extra props, which must reach the button.
-function SwitcherButton({ name, isCC, collapsed, ...menuTargetProps }) {
+// SwitcherButton is what the sidebar shows for the current cube: its cover art
+// in the logo square (the plain logo when it has none), and when expanded, the
+// cube's name and where it comes from. Menu.Target hands it a click handler and
+// ref as extra props, which must reach the button.
+function SwitcherButton({ name, isCC, cover, collapsed, ...menuTargetProps }) {
+  const logoStyle = cover ? { backgroundImage: `url("${cover.image}")` } : undefined
   return (
     <UnstyledButton {...menuTargetProps} className="se-switcher" aria-label="Switch cube">
-      <div className="se-logo" />
+      <div className="se-logo se-logo-art" style={logoStyle} />
       {!collapsed && (
         <>
           <div className="se-switcher-text">
@@ -169,6 +172,7 @@ function RefreshItem({ refreshing, message, onRefresh }) {
 export function CubeSwitcher({ cube, collapsed }) {
   const cubes = useCubeList()
   const { refreshing, message, refresh } = useCubeCobraRefresh(cube)
+  const cover = useCubeCover(cube)
   const location = useLocation()
   const navigate = useNavigate()
 
@@ -188,7 +192,7 @@ export function CubeSwitcher({ cube, collapsed }) {
   return (
     <Menu position={collapsed ? "right-start" : "bottom-start"} width={240} withinPortal>
       <Menu.Target>
-        <SwitcherButton name={cubeDisplayName(cube, meta)} isCC={isCubeCobra(cube)} collapsed={collapsed} />
+        <SwitcherButton name={cubeDisplayName(cube, meta)} isCC={isCubeCobra(cube)} cover={cover} collapsed={collapsed} />
       </Menu.Target>
 
       <Menu.Dropdown>

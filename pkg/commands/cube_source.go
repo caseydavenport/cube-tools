@@ -32,7 +32,7 @@ func fetchCube(baseURL, ccID string) (*types.Cube, error) {
 		cards = append(cards, types.FromOracle(oracle))
 	}
 	mergeCubeCobra(cards, ccCube.enrichments())
-	return &types.Cube{Cards: cards}, nil
+	return &types.Cube{Cards: cards, Cover: ccCube.cover()}, nil
 }
 
 // liveCube fetches a cube's current card list from Cube Cobra, for CLI commands.
@@ -178,11 +178,12 @@ func (p *CubeProvider) Current(cube string) (*types.Cube, error) {
 }
 
 // Refresh re-fetches the cube from CubeCobra and replaces the cached copy. A
-// cc: cube resolves straight to its CubeCobra id, bypassing the registry.
+// cc: cube resolves straight to its CubeCobra id, bypassing the registry. A
+// cube with no CubeCobra id gives an error wrapping cubes.ErrNoCubeCobra.
 func (p *CubeProvider) Refresh(cube string) (*types.Cube, error) {
 	ccID := p.cubeCobraID(cube)
 	if ccID == "" {
-		return nil, fmt.Errorf("cube %q has no CubeCobra id", cube)
+		return nil, fmt.Errorf("cube %q: %w", cube, cubes.ErrNoCubeCobra)
 	}
 	c, err := fetchCube(ccBaseURL, ccID)
 	if err != nil {

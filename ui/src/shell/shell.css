@@ -47,6 +47,12 @@
   background: var(--mantine-primary-color-filled);
 }
 
+/* A cube's cover art fills the logo square, cropped to its center. */
+.se-logo-art {
+  background-size: cover;
+  background-position: center;
+}
+
 .se-muted {
   color: var(--se-muted);
 }

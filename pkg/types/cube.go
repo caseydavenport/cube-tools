@@ -12,9 +12,21 @@ import (
 type Cube struct {
 	Cards []Card `json:"cards"`
 
+	// Cover is the cube's cover art on CubeCobra, or nil when it has none.
+	Cover *CubeCover `json:"cover,omitempty"`
+
 	// counts maps a lowercased card name to the number of copies in the cube.
 	// Built lazily on first MaxCopies call.
 	counts map[string]int
+}
+
+// CubeCover is a cube's cover art as its owner set it on CubeCobra: the art
+// crop's image URL, the artist to credit, and the card the art comes from.
+// Card is empty when the card isn't in the cube's lists.
+type CubeCover struct {
+	Image  string `json:"image"`
+	Artist string `json:"artist"`
+	Card   string `json:"card,omitempty"`
 }
 
 // CubeSource provides cube card lists to the server. The server backs it with

@@ -117,6 +117,7 @@ func main() {
 	cubeRoute("GET /api/{cube}/package-overrides", stats.GetOverridesHandler(deckStore))
 	cubeRoute("POST /api/{cube}/package-overrides", stats.SaveOverridesHandler(deckStore))
 	cubeRoute("POST /api/{cube}/refresh", server.RefreshHandler(provider))
+	cubeRoute("GET /api/{cube}/cover", server.CubeCoverHandler(provider))
 
 	// OCR draft-import endpoints. The detector is shared across requests; built
 	// without `-tags ocr_cv` its calls return an error explaining the rebuild.

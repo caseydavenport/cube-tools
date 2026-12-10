@@ -5,8 +5,47 @@
   padding: 20px 24px 32px;
 }
 
+/* The cover art sits left of the title block, at about its own size so the
+   small art crop stays sharp. The text sits at the art's bottom edge. */
+.home-header {
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+}
+
+.home-cover {
+  flex: none;
+  width: 240px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--mantine-radius-md);
+}
+
+.home-header-text {
+  min-width: 0;
+}
+
 .home-title {
-  font-size: 22px;
+  font-size: 30px;
+  margin-bottom: 4px;
+}
+
+.home-credit {
+  margin-top: 6px;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--se-muted);
+}
+
+@media (max-width: 36em) {
+  .home-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .home-cover {
+    width: 100%;
+  }
 }
 
 .home-subtitle {

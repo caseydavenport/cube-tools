@@ -5,6 +5,9 @@ import (
 	"fmt"
 	"math"
 	"net/http"
+	"strings"
+
+	"github.com/caseydavenport/cube-tools/pkg/types"
 )
 
 // ccCubeJSON is the slice of Cube Cobra's public cube export we care about: each
@@ -12,6 +15,17 @@ import (
 // global draft Elo, and the printing the cube owner selected.
 type ccCubeJSON struct {
 	Cards ccBoards `json:"cards"`
+
+	// Image is the cube's cover art, as the owner set it.
+	Image ccCoverImage `json:"image"`
+}
+
+// ccCoverImage is a Cube Cobra cube's cover art: the art crop's URL, the
+// artist, and a lowercase "card name [set-number]" label for the printing.
+type ccCoverImage struct {
+	URI       string `json:"uri"`
+	Artist    string `json:"artist"`
+	ImageName string `json:"imageName"`
 }
 
 // ccBoards is the card lists of a Cube Cobra cube export.
@@ -138,4 +152,25 @@ func (c *ccCubeJSON) mainboardNames() []string {
 		names = append(names, card.Details.Name)
 	}
 	return names
+}
+
+// cover returns the cube's cover art, or nil when the cube has none. Cube
+// Cobra labels the art with a lowercase card name, so the name is matched
+// against the cube's own lists to get its proper capitalization. A card on
+// neither list is left unnamed.
+func (c *ccCubeJSON) cover() *types.CubeCover {
+	if c.Image.URI == "" {
+		return nil
+	}
+	cover := &types.CubeCover{Image: c.Image.URI, Artist: c.Image.Artist}
+
+	// Drop the " [set-number]" printing label to leave the card name.
+	label, _, _ := strings.Cut(c.Image.ImageName, " [")
+	for _, card := range append(c.Cards.Mainboard, c.Cards.Maybeboard...) {
+		if card.Details.Name != "" && strings.EqualFold(card.Details.Name, label) {
+			cover.Card = card.Details.Name
+			break
+		}
+	}
+	return cover
 }

@@ -5,6 +5,7 @@ import { IconPlus } from "@tabler/icons-react"
 import { EmptyState } from "../components/kit/EmptyState.js"
 import { MANA } from "../theme/tokens.js"
 import { fetchJson } from "../utils/fetchJson.js"
+import { useCubeCover } from "../utils/useCubeCover.js"
 import { deckCount } from "../home/recentDrafts.js"
 
 // stripes turns a list of colors into a band of equal hard-edged segments, one
@@ -86,8 +87,23 @@ function useHostedCubes() {
   return { cubes, counts, failed }
 }
 
-// CubeCard is one hosted cube: a colored band, its name, description, and counts.
+// bandStyle is the background for a cube card's band: the cube's cover art when
+// it has one, or its mana stripes otherwise. While the cover loads the band is
+// left plain, so the stripes don't flash before the art.
+function bandStyle(cover, stripesBand) {
+  if (cover === undefined) {
+    return {}
+  }
+  if (cover) {
+    return { backgroundImage: `url("${cover.image}")` }
+  }
+  return { background: stripesBand }
+}
+
+// CubeCard is one hosted cube: its cover art (or mana stripes), its name,
+// description, and counts.
 function CubeCard({ cube, counts, band, copy }) {
+  const cover = useCubeCover(cube.id)
   const details = []
   if (cube.description) {
     details.push(cube.description)
@@ -99,7 +115,7 @@ function CubeCard({ cube, counts, band, copy }) {
 
   return (
     <UnstyledButton component={Link} to={`/${cube.id}`} className="kit-card welcome-cube-card">
-      <div className="welcome-cube-band" style={{ background: band }} />
+      <div className="welcome-cube-band welcome-cube-art" style={bandStyle(cover, band)} />
       <div className="welcome-cube-body">
         <Text fw={700}>{cube.name}</Text>
         <Text className="welcome-muted">{detail}</Text>

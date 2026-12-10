@@ -75,8 +75,16 @@
   border-color: var(--mantine-primary-color-filled);
 }
 
+/* The band shows the cube's cover art, cropped to fill it. Until the art loads
+   it is the page's border color. */
 .welcome-cube-band {
-  height: 48px;
+  height: 112px;
+  background-color: var(--se-border);
+}
+
+.welcome-cube-art {
+  background-size: cover;
+  background-position: center 30%;
 }
 
 .welcome-cube-band-any {

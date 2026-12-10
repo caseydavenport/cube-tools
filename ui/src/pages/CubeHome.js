@@ -14,6 +14,7 @@ import "../home/home.css"
 // place. These are placeholders.
 const COPY = {
   cards: "cards",
+  artBy: "art by",
   decks: "decks",
   players: "players",
   ofDecks: "of decks",
@@ -40,7 +41,7 @@ export default function CubeHome() {
 
   return (
     <Stack gap="md" className="home-page">
-      <HomeHeader meta={home.meta} cardCount={home.cardCount} copy={COPY} />
+      <HomeHeader cube={cube} meta={home.meta} cardCount={home.cardCount} copy={COPY} />
 
       <StatTiles cube={cube} home={home} info={info} copy={COPY} />
 
