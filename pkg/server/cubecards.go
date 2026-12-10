@@ -19,8 +19,9 @@ type CubeCard struct {
 // the import pages' card-name search.
 func CubeCards(cl *types.Cube) []CubeCard {
 	cards := []CubeCard{}
+	numCopies := cl.CopiesByName()
 	for _, name := range cl.Names() {
-		cards = append(cards, CubeCard{Name: name, MaxCopies: cl.MaxCopies(name), IsLand: IsLand(name)})
+		cards = append(cards, CubeCard{Name: name, MaxCopies: numCopies[strings.ToLower(name)], IsLand: IsLand(name)})
 	}
 	return cards
 }

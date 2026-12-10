@@ -7,17 +7,13 @@ import (
 	"strings"
 )
 
-// Cube is a cube's card list, with one entry per copy. It is not safe for
-// concurrent use, since MaxCopies builds its cache on first call.
+// Cube is a cube's card list, with one entry per copy. The server shares one
+// Cube across concurrent requests, so methods must not modify it, or they race.
 type Cube struct {
 	Cards []Card `json:"cards"`
 
 	// Cover is the cube's cover art on CubeCobra, or nil when it has none.
 	Cover *CubeCover `json:"cover,omitempty"`
-
-	// counts maps a lowercased card name to the number of copies in the cube.
-	// Built lazily on first MaxCopies call.
-	counts map[string]int
 }
 
 // CubeCover is a cube's cover art as its owner set it on CubeCobra: the art
@@ -68,14 +64,13 @@ func (c *Cube) Names() []string {
 	return out
 }
 
-// MaxCopies returns the number of times name appears in the cube.
-// Comparison is case-insensitive.
-func (c *Cube) MaxCopies(name string) int {
-	if c.counts == nil {
-		c.counts = map[string]int{}
-		for _, card := range c.Cards {
-			c.counts[strings.ToLower(card.Name)]++
-		}
+// CopiesByName counts the cube's copies of each card, keyed by the lowercased
+// card name so lookups ignore case. It builds a new map on every call, so
+// callers checking many names should call it once and look each one up.
+func (c *Cube) CopiesByName() map[string]int {
+	numCopies := map[string]int{}
+	for _, card := range c.Cards {
+		numCopies[strings.ToLower(card.Name)]++
 	}
-	return c.counts[strings.ToLower(name)]
+	return numCopies
 }

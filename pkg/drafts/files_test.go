@@ -49,7 +49,7 @@ func TestSnapshotRoundTrip(t *testing.T) {
 	got, err := draft.Snapshot()
 	require.NoError(t, err)
 	assert.Equal(t, want.Names(), got.Names())
-	assert.Equal(t, 2, got.MaxCopies("Plains"))
+	assert.Equal(t, 2, got.CopiesByName()["plains"])
 }
 
 func TestLatestSnapshotPicksHighestID(t *testing.T) {

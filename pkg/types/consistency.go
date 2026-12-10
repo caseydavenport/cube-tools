@@ -87,6 +87,7 @@ func (c *Cube) CheckDraft(cards []CountedCard) DraftCheck {
 
 	// Compare each distinct cube card's copies with the draft's.
 	var out DraftCheck
+	numCopies := c.CopiesByName()
 	inCube := map[string]bool{}
 	for _, name := range c.Names() {
 		key := strings.ToLower(name)
@@ -94,7 +95,7 @@ func (c *Cube) CheckDraft(cards []CountedCard) DraftCheck {
 			continue
 		}
 		inCube[key] = true
-		want := c.MaxCopies(name)
+		want := numCopies[key]
 		got := numSeen[key]
 		out.CubeTotal += want
 		out.SeenInCube += got
