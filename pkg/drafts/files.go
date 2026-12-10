@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/caseydavenport/cube-tools/pkg/atomicfile"
 	"github.com/caseydavenport/cube-tools/pkg/types"
 )
 
@@ -73,7 +74,7 @@ func (d Draft) SaveSnapshot(c *types.Cube) error {
 	if err != nil {
 		return err
 	}
-	return writeFileAtomic(filepath.Join(d.Dir, snapshotFile), bs)
+	return atomicfile.Write(filepath.Join(d.Dir, snapshotFile), bs)
 }
 
 // LatestSnapshot returns the cube snapshot of the highest-numbered draft under

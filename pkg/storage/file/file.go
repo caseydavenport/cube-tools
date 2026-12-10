@@ -9,6 +9,7 @@ import (
 
 	"github.com/sirupsen/logrus"
 
+	"github.com/caseydavenport/cube-tools/pkg/atomicfile"
 	"github.com/caseydavenport/cube-tools/pkg/design"
 	"github.com/caseydavenport/cube-tools/pkg/drafts"
 	"github.com/caseydavenport/cube-tools/pkg/players"
@@ -193,7 +194,7 @@ func (b *Backend) PutRules(cube string, rules *design.DesignMapConfig) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(path, data, 0o644)
+	return atomicfile.Write(path, data)
 }
 
 // overridesPath is a cube's package overrides file.
@@ -228,7 +229,7 @@ func (b *Backend) PutOverrides(cube string, ov design.PackageOverrides) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(path, data, 0o644)
+	return atomicfile.Write(path, data)
 }
 
 // Index returns the path-free index of a cube's drafts and decks. A cube with

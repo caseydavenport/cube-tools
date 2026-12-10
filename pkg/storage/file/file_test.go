@@ -2,6 +2,7 @@ package file
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -428,6 +429,42 @@ func TestPutRules_KeepsOwnFile(t *testing.T) {
 	global, err := b.GetRules("global")
 	assert.NoError(t, err)
 	assert.Equal(t, "Shared", global.Packages[0].Name, "the global file is untouched")
+}
+
+// TestPutRules_ReadersNeverSeeAPartialFile rewrites a large rules file while
+// another goroutine reads it, as a save does while other pages load the rules.
+func TestPutRules_ReadersNeverSeeAPartialFile(t *testing.T) {
+	chdirTemp(t)
+	writeRules(t, "global", "Shared")
+	backend := New(nil)
+	rules := &design.DesignMapConfig{}
+	for i := range 3000 {
+		rules.Groups = append(rules.Groups, design.Group{Name: fmt.Sprintf("Group %d", i), Conditions: []string{"t:creature"}})
+	}
+
+	// Read until the writes finish, keeping the first error a reader sees.
+	done := make(chan struct{})
+	readErr := make(chan error, 1)
+	go func() {
+		defer close(readErr)
+		for {
+			select {
+			case <-done:
+				return
+			default:
+			}
+			if _, err := backend.GetRules("global"); err != nil {
+				readErr <- err
+				return
+			}
+		}
+	}()
+
+	for range 100 {
+		assert.NoError(t, backend.PutRules("global", rules))
+	}
+	close(done)
+	assert.NoError(t, <-readErr, "a reader saw a partly written rules file")
 }
 
 func TestOverrides_RoundTrip(t *testing.T) {

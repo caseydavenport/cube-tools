@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/caseydavenport/cube-tools/pkg/atomicfile"
 )
 
 const (
@@ -154,5 +156,5 @@ func (d Draft) Session() ([]byte, error) {
 
 // SaveSession replaces the draft's saved OCR working state.
 func (d Draft) SaveSession(data []byte) error {
-	return writeFileAtomic(filepath.Join(d.Dir, sessionFile), data)
+	return atomicfile.Write(filepath.Join(d.Dir, sessionFile), data)
 }
