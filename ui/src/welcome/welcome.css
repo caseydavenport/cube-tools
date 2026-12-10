@@ -39,7 +39,8 @@
   gap: 24px;
   padding: 32px;
   border-radius: var(--mantine-radius-lg);
-  background: linear-gradient(120deg, var(--se-sidebar-from), var(--se-sidebar-to));
+  background: var(--se-sidebar);
+  border: 1px solid var(--se-border);
 }
 
 .welcome-hero-main {

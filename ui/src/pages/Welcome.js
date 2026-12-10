@@ -28,6 +28,8 @@ const COPY = {
   decksText: "Every deck from every draft.",
   winsTitle: "See what wins",
   winsText: "Win rates for cards, colors, and archetypes.",
+  mapTitle: "Package map",
+  mapText: "The cube's themes, drawn as a graph.",
   importTitle: "Import from photos",
   importText: "Turn deck photos into decklists.",
 }

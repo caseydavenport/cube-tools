@@ -23,7 +23,7 @@
   max-width: min(340px, calc(100vw - 16px));
 }
 
-/* The violet accent bar along the top edge. */
+/* The primary-color accent bar along the top edge. */
 .kit-pop::before {
   content: "";
   position: absolute;

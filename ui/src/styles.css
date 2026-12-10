@@ -13,7 +13,9 @@ html a:hover {
 }
 
 html body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--mantine-font-family);
+  /* Numbers sit on the baseline at one fixed width, so stats line up in columns. */
+  font-variant-numeric: lining-nums tabular-nums;
   margin: 0;
   padding: 0;
   background: var(--se-page);

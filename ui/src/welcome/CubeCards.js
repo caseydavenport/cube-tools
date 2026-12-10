@@ -3,15 +3,23 @@ import { Link } from "react-router-dom"
 import { SimpleGrid, Text, UnstyledButton } from "@mantine/core"
 import { IconPlus } from "@tabler/icons-react"
 import { EmptyState } from "../components/kit/EmptyState.js"
-import { MANA, PRIMARY_SHADES } from "../theme/tokens.js"
+import { MANA } from "../theme/tokens.js"
 import { fetchJson } from "../utils/fetchJson.js"
 import { deckCount } from "../home/recentDrafts.js"
 
-// BANDS are the gradient stripes across the top of each cube card, used in turn.
+// stripes turns a list of colors into a band of equal hard-edged segments, one
+// per color, with no blending between them.
+function stripes(colors) {
+  const width = 100 / colors.length
+  const stops = colors.map((color, i) => `${color} ${i * width}% ${(i + 1) * width}%`)
+  return `linear-gradient(90deg, ${stops.join(", ")})`
+}
+
+// BANDS are the mana-color stripes across the top of each cube card, used in turn.
 const BANDS = [
-  `linear-gradient(90deg, ${MANA.U}, ${MANA.B}, ${MANA.R})`,
-  `linear-gradient(90deg, ${PRIMARY_SHADES[3]}, ${PRIMARY_SHADES[2]}, ${MANA.R})`,
-  `linear-gradient(90deg, ${MANA.G}, ${MANA.U})`,
+  stripes([MANA.U, MANA.B, MANA.R]),
+  stripes([MANA.W, MANA.U]),
+  stripes([MANA.G, MANA.W, MANA.B]),
 ]
 
 // countsFrom turns a cube's draft index into its draft and deck counts.

@@ -1,10 +1,10 @@
 .se-sidebar {
-  background: linear-gradient(180deg, var(--se-sidebar-from), var(--se-sidebar-to));
+  background: var(--se-sidebar);
   border-right: 1px solid var(--se-border);
 }
 
 .se-topbar {
-  background: var(--se-sidebar-from);
+  background: var(--se-sidebar);
   border-bottom: 1px solid var(--se-border);
 }
 
@@ -44,8 +44,7 @@
   width: 30px;
   height: 30px;
   border-radius: 9px;
-  /* color-ok: the logo mark keeps its brand gradient in both schemes. */
-  background: linear-gradient(135deg, #a78bfa, #7c3aed 45%, #f472b6);
+  background: var(--mantine-primary-color-filled);
 }
 
 .se-muted {
@@ -141,7 +140,7 @@
 }
 
 /* The old global a:visited rule in styles.css would turn visited sidebar links
-   violet, which looks like the active page. Keep each state's own color. */
+   the primary color, which looks like the active page. Keep each state's own color. */
 a.se-item:visited {
   color: var(--se-text);
 }

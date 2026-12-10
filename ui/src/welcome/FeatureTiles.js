@@ -18,8 +18,8 @@ const FEATURES = [
   { path: "import/photos", Icon: IconCamera, title: "importTitle", text: "importText", needsWrites: true },
 ]
 
-// FeatureTile is one highlight: an icon on a soft violet square, a title, and a
-// line of text. Mana colors stay reserved for Magic colors, so the tint is the
+// FeatureTile is one highlight: an icon on a soft square of the primary color,
+// a title, and a line of text. Mana colors stay reserved for Magic colors, so the tint is the
 // theme's primary color.
 function FeatureTile({ feature, copy }) {
   return (

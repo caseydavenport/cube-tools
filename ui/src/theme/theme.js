@@ -1,13 +1,14 @@
 import { createTheme } from "@mantine/core"
-import { PRIMARY_SHADES, LIGHT, DARK, MANA, COLORLESS, LAND } from "./tokens.js"
+import { FONT, PRIMARY_SHADES, LIGHT, DARK, MANA, COLORLESS, LAND } from "./tokens.js"
 
-// theme is the Mantine theme: the "sylvan" violet scale as the primary color
+// theme is the Mantine theme: the "sylvan" scale as the primary color
 // (a lighter shade in dark mode so it stays readable), the font, and corner radius.
 export const theme = createTheme({
   primaryColor: "sylvan",
   primaryShade: { light: 6, dark: 4 },
   colors: { sylvan: PRIMARY_SHADES },
-  fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+  fontFamily: FONT,
+  headings: { fontFamily: FONT },
   defaultRadius: "md",
 })
 
@@ -21,8 +22,7 @@ function schemeVars(palette) {
     "--se-text": palette.text,
     "--se-muted": palette.muted,
     "--se-border": palette.border,
-    "--se-sidebar-from": palette.sidebarFrom,
-    "--se-sidebar-to": palette.sidebarTo,
+    "--se-sidebar": palette.sidebar,
     "--se-good": palette.good,
     "--se-bad": palette.bad,
     "--se-warn": palette.warn,

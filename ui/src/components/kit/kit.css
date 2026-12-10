@@ -103,7 +103,7 @@
 }
 
 /* Card-style links keep the normal text color; the old global a:visited rule
-   in styles.css would otherwise turn visited cards violet. */
+   in styles.css would otherwise turn visited cards the primary color. */
 a.kit-card,
 a.kit-card:visited {
   color: var(--se-text);

@@ -174,7 +174,7 @@
   height: 20px;
 }
 
-/* Row links keep the normal text color, as visited links would turn violet. */
+/* Row links keep the normal text color, as visited links would turn the primary color. */
 a.home-row-link,
 a.home-row-link:visited {
   color: var(--se-text);
