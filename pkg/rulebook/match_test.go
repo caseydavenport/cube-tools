@@ -43,6 +43,11 @@ func TestMatch_UnparseableConditionMatchesNothing(t *testing.T) {
 	assert.Empty(t, NewMatcher(groups).Match(types.Card{Name: "Grizzly Bears", Types: []string{"Creature"}}))
 }
 
+func TestMatch_BlankConditionMatchesNothing(t *testing.T) {
+	groups := []design.Group{{Name: "Blank", Conditions: []string{"", "  "}}}
+	assert.Empty(t, NewDraftMatcher(groups).Match(types.Card{Name: "Grizzly Bears", Types: []string{"Creature"}}))
+}
+
 func TestMatchGroups_ExcludedListedSeparately(t *testing.T) {
 	cards := map[string]types.Card{
 		"Bear": {Name: "Bear", Types: []string{"Creature"}},

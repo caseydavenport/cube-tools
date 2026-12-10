@@ -54,13 +54,17 @@ func (m *groupMemo) forGroups(groups []design.Group) *ruleMatches {
 	return rm
 }
 
-// conditionsKey joins each group's conditions in order. Matching depends only
-// on these, not on group names or exclusions.
+// conditionsKey writes each group's conditions in order, since matching
+// depends only on these, not on group names or exclusions. Every group and
+// condition is prefixed with its length, so no two lists share a key: a group
+// with no conditions differs from one with a blank condition.
 func conditionsKey(groups []design.Group) string {
 	var b strings.Builder
 	for _, g := range groups {
-		b.WriteString(strings.Join(g.Conditions, "\x1f"))
-		b.WriteByte('\x1e')
+		fmt.Fprintf(&b, "%d|", len(g.Conditions))
+		for _, cond := range g.Conditions {
+			fmt.Fprintf(&b, "%d|%s", len(cond), cond)
+		}
 	}
 	return b.String()
 }

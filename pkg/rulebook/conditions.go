@@ -2,6 +2,7 @@ package rulebook
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/sirupsen/logrus"
 
@@ -10,10 +11,14 @@ import (
 	"github.com/caseydavenport/cube-tools/pkg/types"
 )
 
-// compileCondition compiles a rule group condition. A condition that doesn't
-// parse is logged and comes back nil, which matches no card, so one bad rule
+// compileCondition compiles a rule group condition. A blank condition, or one
+// that doesn't parse, comes back nil, which matches no card, so one bad rule
 // can't pull every card into its group.
 func compileCondition(cond string) *search.Query {
+	// An empty query compiles to one that matches everything, so stop it here.
+	if strings.TrimSpace(cond) == "" {
+		return nil
+	}
 	q, err := search.Compile(cond, search.TargetRules)
 	if err != nil {
 		logrus.WithError(err).WithField("condition", cond).Warn("rule condition doesn't parse")

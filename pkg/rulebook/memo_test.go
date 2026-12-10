@@ -42,6 +42,27 @@ func TestGroupMemo_ChangedCardMatchesAgain(t *testing.T) {
 	assert.Empty(t, memo.forGroups(groups).matched(after), "a card whose data changed is matched afresh")
 }
 
+func TestGroupMemo_NoConditionsAndBlankConditionAreDifferentSets(t *testing.T) {
+	memo := newGroupMemo(4)
+	blank := memo.forGroups([]design.Group{{Name: "G", Conditions: []string{""}}})
+	none := memo.forGroups([]design.Group{{Name: "G"}})
+	assert.NotSame(t, blank, none)
+}
+
+func TestGroupMemo_SeparatorInsideConditionIsItsOwnSet(t *testing.T) {
+	memo := newGroupMemo(4)
+	joined := memo.forGroups([]design.Group{{Name: "G", Conditions: []string{"t:a\x1ft:b"}}})
+	split := memo.forGroups([]design.Group{{Name: "G", Conditions: []string{"t:a", "t:b"}}})
+	assert.NotSame(t, joined, split)
+}
+
+func TestGroupMemo_SameConditionsShareASet(t *testing.T) {
+	memo := newGroupMemo(4)
+	first := memo.forGroups([]design.Group{{Name: "A", Conditions: []string{"t:a", "t:b"}}})
+	second := memo.forGroups([]design.Group{{Name: "B", Conditions: []string{"t:a", "t:b"}}})
+	assert.Same(t, first, second, "group names don't affect matching, so they don't split the memo")
+}
+
 func TestGroupMemo_KeepsLimitedRuleSets(t *testing.T) {
 	memo := newGroupMemo(2)
 	for _, cond := range []string{"t:a", "t:b", "t:c"} {
