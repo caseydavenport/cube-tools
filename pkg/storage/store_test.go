@@ -316,6 +316,28 @@ func TestReadOnlyStoreReadsBackendOnce(t *testing.T) {
 	assert.Equal(t, 3, w.indexReads)
 }
 
+// TestReadOnlyStoreRefreshesRemoteCube covers a cube the backend can't write,
+// like a CubeCobra cube: its data changes at its source, so even a read-only
+// Store must pick up new decks and a new index.
+func TestReadOnlyStoreRefreshesRemoteCube(t *testing.T) {
+	b := &countingBackend{fakeBackend: fakeBackend{decks: []*Deck{{}}, readOnly: true}}
+	s := NewStore(b, WithReadOnly())
+
+	_, err := s.List("cc:remote", nil)
+	require.NoError(t, err)
+	s.caches.byCube["cc:remote"].cache.loadedAt = time.Now().Add(-time.Hour)
+	b.decks = nil
+	again, err := s.List("cc:remote", nil)
+	require.NoError(t, err)
+	assert.Empty(t, again, "an expired cache is reloaded from the source")
+
+	for range 3 {
+		_, err := s.Index("cc:remote")
+		require.NoError(t, err)
+	}
+	assert.Equal(t, 3, b.indexReads, "the index is read through to the source each time")
+}
+
 // rosterSource is a fixed player list for Store tests.
 type rosterSource struct{}
 

@@ -12,10 +12,18 @@ import (
 	"github.com/caseydavenport/cube-tools/pkg/types"
 )
 
-// frozenBackend fronts the backend of a read-only Store. Nothing changes the
-// data short of a restart, so each read reaches the backend once and is then
-// served from memory, which matters when the data dir is a bucket mount.
-// Callers share the returned values and must not modify them.
+// changesOnlyOnDeploy reports whether a read-only Store's copy of the cube's
+// decks and index can be kept until restart. Files only a deploy changes can,
+// but a cube the backend can't write, such as a CubeCobra cube, changes at its
+// source.
+func changesOnlyOnDeploy(b Backend, cube string) bool {
+	return b.Writable(cube)
+}
+
+// frozenBackend fronts the backend of a read-only Store. Its files change only
+// on a deploy, so each read reaches the backend once and is then served from
+// memory, which matters when the data dir is a bucket mount. Callers share the
+// returned values and must not modify them.
 type frozenBackend struct {
 	Backend
 	mu   sync.Mutex
@@ -51,8 +59,14 @@ func remember[T any](mu *sync.Mutex, memo map[string]readResult, key string, loa
 	return v, err
 }
 
-// Index returns the cube's index, read once.
+// Index returns the cube's index, read once unless the cube changes at a
+// source outside the deploy.
 func (f *frozenBackend) Index(cube string) (*CubeIndex, error) {
+	// A remote cube's backend keeps its own short-lived cache, so reading
+	// through each time stays cheap.
+	if !changesOnlyOnDeploy(f.Backend, cube) {
+		return f.Backend.Index(cube)
+	}
 	return remember(&f.mu, f.memo, "index/"+cube, func() (*CubeIndex, error) { return f.Backend.Index(cube) })
 }
 

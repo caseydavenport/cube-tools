@@ -82,8 +82,8 @@ func (ce *cubeCaches) dropAll() {
 }
 
 // cacheTTL is how long a cube's cache is served before the next access
-// reloads it from the backend. A read-only Store never reloads, since nothing
-// changes its data short of a restart.
+// reloads it from the backend. A read-only Store never reloads a cube whose
+// files only a deploy changes; see changesOnlyOnDeploy.
 const cacheTTL = 10 * time.Second
 
 var _ DeckStorage = (*Store)(nil)
@@ -271,7 +271,9 @@ func (s *Store) List(cube string, req *DecksRequest) ([]*Deck, error) {
 // cached returns the cube's cache held in locked, loading it from the backend
 // and enriching on a miss. The caller must be inside withCube for this cube.
 func (s *Store) cached(cube string, locked *lockedCache) (*cubeCache, error) {
-	if locked.cache != nil && (s.readOnly || time.Since(locked.cache.loadedAt) < cacheTTL) {
+	// Serve the cache while it's fresh, or for good when this read-only Store's
+	// copy can only go stale on a deploy.
+	if locked.cache != nil && ((s.readOnly && changesOnlyOnDeploy(s.backend, cube)) || time.Since(locked.cache.loadedAt) < cacheTTL) {
 		return locked.cache, nil
 	}
 
