@@ -14,6 +14,7 @@ import { ColorStatsTable, TableHeader } from "./ColorStatsTable.js"
 import { ColorPerformanceDeltaChart, ColorTrendChart, selectedColorRows } from "./ColorRateCharts.js"
 import { ColorMatchupHeatmap } from "./ColorMatchupHeatmap.js"
 import { ColorsPlayedTable } from "./ColorsPlayedTable.js"
+import { ColorMethodsChart } from "./ColorMethodsChart.js"
 import { FinishesChart } from "../finishes/FinishesChart.js"
 import { colorFinishRows } from "./colorFinishes.js"
 import { MAX_PICKED, TREND_MEASURES, groupsFor, needsPicker, shownGroups } from "./colorTrendModel.js"
@@ -79,12 +80,13 @@ const COLOR_TABS = [
   { id: "net", label: COLORS_COPY.widget.tabNet, needs: ["results"] },
   { id: "matchups", label: COLORS_COPY.widget.tabMatchups, needs: ["results"] },
   { id: "played", label: "Colors played", needs: ["results"] },
+  { id: "methods", label: "Compare methods", needs: ["results"] },
 ]
 
 // ColorWidget is the Colors page: the color controls, then one tab at a time,
 // the stats table, how often each group is built over time, how their decks
-// finished, the win rate against average, the matchup heatmap, or win rate by
-// number of colors played.
+// finished, the win rate against average, the matchup heatmap, win rate by
+// number of colors played, or single-color win rates under several methods.
 export function ColorWidget(input) {
   const [tab, setTab] = React.useState("table")
   const tabs = React.useMemo(() => visibleItems(COLOR_TABS, input.info), [input.info])
@@ -98,7 +100,8 @@ export function ColorWidget(input) {
     shown = tab
   }
 
-  // The colors-played table counts colors its own way, so none of the color controls apply to it.
+  // The colors-played table and the method comparison count colors their own
+  // way, so none of the color controls apply to them.
   let controls = (
     <div className="controls-panel">
       <TableHeader {...input} />
@@ -107,7 +110,7 @@ export function ColorWidget(input) {
       </p>
     </div>
   )
-  if (shown === "played") {
+  if (shown === "played" || shown === "methods") {
     controls = null
   }
 
@@ -145,6 +148,18 @@ function ColorTab({ tab, input }) {
     return (
       <SectionCard title="Win rate by colors played">
         <ColorsPlayedTable thresholds={input.colorsPlayedData} confidence={input.winConfidence} />
+      </SectionCard>
+    )
+  }
+  if (tab === "methods") {
+    return (
+      <SectionCard title="Win % by counting method">
+        <ColorMethodsChart
+          methods={input.colorMethodsData}
+          info={input.info}
+          mirrors={input.colorMirrors}
+          onMirrorsChange={input.onColorMirrorsChanged}
+        />
       </SectionCard>
     )
   }

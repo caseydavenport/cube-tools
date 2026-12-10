@@ -79,7 +79,7 @@ export function StatsViewer(props) {
 
   const {
     decks, decksLoaded, cube, archetypeMatchups, cardData, cardSearch,
-    colorMatchupData, colorsPlayedData,
+    colorMatchupData, colorsPlayedData, colorMethodsData,
     parsed, graphData, failed, deckCharts,
   } = data;
 
@@ -157,6 +157,7 @@ export function StatsViewer(props) {
         show={true}
         colorMatchupData={colorMatchupData}
         colorsPlayedData={colorsPlayedData}
+        colorMethodsData={colorMethodsData}
       />
     )
   } else if (props.view === "types") {

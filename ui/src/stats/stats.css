@@ -467,6 +467,15 @@
   margin: 0.75rem 0 0;
 }
 
+/* The method comparison's controls: the method chips, then the mirror switch. */
+.colors-methods-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 2rem;
+  margin-bottom: 0.5rem;
+}
+
 /* A table cell that takes only the width its content needs, on one line. */
 .stats-narrow-cell {
   width: 1%;

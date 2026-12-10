@@ -277,12 +277,19 @@ export function useStatsData(filters, props, refresh, view, cardQuery) {
     })).then(response => response.thresholds || []),
     [startDate, endDate, minDraftSize, winConfidence, match, refresh], NO_LIST);
 
+  // Each single color's win rate under every counting method, for the method comparison chart.
+  const colorMethodsSource = useLoaded(cubeID, needs("colorMethods"),
+    () => fetchJson(statsUrl(cubeID, "color-methods", {
+      start: startDate, end: endDate, size: minDraftSize, mirrors: colorMirrors, confidence: winConfidence, match,
+    })).then(response => response.methods || []),
+    [startDate, endDate, minDraftSize, colorMirrors, winConfidence, match, refresh], NO_LIST);
+
   // Each source by its name in viewSources.js, to list the ones that failed.
   const sources = {
     decks: decksSource, cube: cubeSource, drafts: draftsSource, archetypeMatchups: matchupsSource,
     cardStats: cardStatsSource,
     colorStats: colorStatsSource, colorStatsOverTime: colorStatsOverTimeSource, colorMatchups: colorMatchupsSource,
-    colorsPlayed: colorsPlayedSource,
+    colorsPlayed: colorsPlayedSource, colorMethods: colorMethodsSource,
     archetypeStats: archetypeStatsSource, archetypeStatsOverTime: archetypeStatsOverTimeSource,
     playerStats: playerStatsSource, deckCharts: deckChartsSource,
   };
@@ -303,6 +310,7 @@ export function useStatsData(filters, props, refresh, view, cardQuery) {
   const playerData = playerStatsSource.value;
   const colorMatchupData = colorMatchupsSource.value;
   const colorsPlayedData = colorsPlayedSource.value;
+  const colorMethodsData = colorMethodsSource.value;
 
   // Derived Data
   const filteredDecks = useMemo(() => {
@@ -346,7 +354,7 @@ export function useStatsData(filters, props, refresh, view, cardQuery) {
 
   return {
     decks, decksLoaded, cube, drafts, archetypeMatchups, cardData, cardSearch,
-    colorData, colorDataBucketed, colorMatchupData, colorsPlayedData,
+    colorData, colorDataBucketed, colorMatchupData, colorsPlayedData, colorMethodsData,
     parsed, graphData, draftLogs, failed, deckCharts,
   };
 }

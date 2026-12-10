@@ -39,8 +39,12 @@ func wilsonInterval(wins, losses, draws int, z float64) (float64, float64) {
 
 	// Observed rate, draws as half a win.
 	phat := (float64(wins) + float64(draws)/2) / n
+	return wilsonBounds(phat, n, z)
+}
 
-	// Wilson center and margin.
+// wilsonBounds is wilsonInterval for an observed rate phat over n games. The
+// game count can be fractional, such as an effective count from weighted games.
+func wilsonBounds(phat, n, z float64) (float64, float64) {
 	z2 := z * z
 	denom := 1 + z2/n
 	center := (phat + z2/(2*n)) / denom

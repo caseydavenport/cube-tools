@@ -107,24 +107,29 @@ func colorsPlayed(allDecks []*storage.Deck, z float64) *ColorsPlayedResponse {
 }
 
 // colorsWithAtLeast counts the colors the deck plays at least minCards nonland
-// mainboard cards of. A gold card counts for each of its colors. Hybrid cards
-// are skipped, since they may be played for just one of their colors.
+// mainboard cards of, counted as nonlandCardsByColor does.
 func colorsWithAtLeast(d *storage.Deck, minCards int) int {
-	cardsByColor := map[string]int{}
-	for _, card := range d.Mainboard {
-		if card.IsLand() || card.IsHybrid() {
-			continue
-		}
-		for _, color := range card.Colors {
-			cardsByColor[color]++
-		}
-	}
-
 	n := 0
-	for _, count := range cardsByColor {
+	for _, count := range nonlandCardsByColor(d) {
 		if count >= minCards {
 			n++
 		}
 	}
 	return n
+}
+
+// nonlandCardsByColor counts the deck's nonland mainboard cards of each color.
+// A gold card counts for each of its colors. Hybrid cards are skipped, since
+// they may be played for just one of their colors.
+func nonlandCardsByColor(d *storage.Deck) map[string]int {
+	numCardsByColor := map[string]int{}
+	for _, card := range d.Mainboard {
+		if card.IsLand() || card.IsHybrid() {
+			continue
+		}
+		for _, color := range card.Colors {
+			numCardsByColor[color]++
+		}
+	}
+	return numCardsByColor
 }

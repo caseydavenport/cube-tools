@@ -178,7 +178,7 @@ const MIRRORS_TIP = "Dropped leaves out a game from a color group's record when 
 
 // MirrorsSwitch chooses whether color win rates count mirror matches. It
 // shows only for cubes with match results, since nothing else changes.
-function MirrorsSwitch({ info, value, onChange }) {
+export function MirrorsSwitch({ info, value, onChange }) {
   if (!hasData(info, "results")) {
     return null
   }
