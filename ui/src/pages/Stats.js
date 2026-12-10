@@ -87,7 +87,7 @@ export function StatsViewer(props) {
   const {
     bucketSize,
     manaValue, setManaValue, selectedBucket, setSelectedBucket, colorTypeSelection, setColorTypeSelection,
-    colorSortBy, setColorSortBy, colorMode, setColorMode, colorCheckboxes, setColorCheckboxes,
+    colorSortBy, setColorSortBy, colorMode, setColorMode, colorMirrors, setColorMirrors, colorCheckboxes, setColorCheckboxes,
     cardWidgetSelection, setCardWidgetSelection, minDrafts, setMinDrafts, minGames, setMinGames,
     winConfidence, setWinConfidence,
     minPlayers, setMinPlayers, maxPlayers, setMaxPlayers, selectedCard, setSelectedCard,
@@ -151,6 +151,8 @@ export function StatsViewer(props) {
         colorSortBy={colorSortBy}
         bucketSize={bucketSize} colorMode={colorMode}
         onColorModeChanged={(e) => setColorMode(e.target.value)}
+        colorMirrors={colorMirrors}
+        onColorMirrorsChanged={(e) => setColorMirrors(e.target.value)}
         selectedBucket={selectedBucket}
         show={true}
         colorMatchupData={colorMatchupData}

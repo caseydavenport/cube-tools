@@ -24,6 +24,7 @@ export function useStatsFilters() {
   const [colorTypeSelection, setColorTypeSelection] = useState("Any");
   const [colorSortBy, setColorSortBy] = useState("build");
   const [colorMode, setColorMode] = useState("exact");
+  const [colorMirrors, setColorMirrors] = useState("counted");
   const [colorCheckboxes, setColorCheckboxes] = useState([false, false, false, false, false]);
   const [cardWidgetSelection, setCardWidgetSelection] = useState("Overview");
   const [minDrafts, setMinDrafts] = useState(0);
@@ -65,6 +66,7 @@ export function useStatsFilters() {
     colorTypeSelection, setColorTypeSelection,
     colorSortBy, setColorSortBy,
     colorMode, setColorMode,
+    colorMirrors, setColorMirrors,
     colorCheckboxes, setColorCheckboxes,
     cardWidgetSelection, setCardWidgetSelection,
     minDrafts, setMinDrafts,
@@ -184,7 +186,7 @@ export function useStatsData(filters, props, refresh, view, cardQuery) {
   const match = props.matchStr || "";
   const {
     minDraftSize, cardWidgetColorSelection, minDrafts,
-    minGames, winConfidence, bucketSize, colorMode, colorTypeSelection,
+    minGames, winConfidence, bucketSize, colorMode, colorMirrors, colorTypeSelection,
   } = filters;
 
   // needs reports whether this page shows a source, so its request is skipped otherwise.
@@ -223,15 +225,15 @@ export function useStatsData(filters, props, refresh, view, cardQuery) {
   });
 
   const colorFilters = {
-    start: startDate, end: endDate, size: minDraftSize, colorMode, confidence: winConfidence, match,
+    start: startDate, end: endDate, size: minDraftSize, colorMode, mirrors: colorMirrors, confidence: winConfidence, match,
   }
   const colorStatsSource = useLoaded(cubeID, needs("colorStats"),
     () => fetchJson(colorStatsUrl(cubeID, colorFilters, 0)).then(toAllData),
-    [colorMode, winConfidence, startDate, endDate, minDraftSize, match, refresh], NO_MAP);
+    [colorMode, colorMirrors, winConfidence, startDate, endDate, minDraftSize, match, refresh], NO_MAP);
 
   const colorStatsOverTimeSource = useLoaded(cubeID, needs("colorStatsOverTime"),
     () => fetchJson(colorStatsUrl(cubeID, colorFilters, bucketSize)).then(toBuckets),
-    [colorMode, winConfidence, bucketSize, startDate, endDate, minDraftSize, match, refresh], NO_LIST);
+    [colorMode, colorMirrors, winConfidence, bucketSize, startDate, endDate, minDraftSize, match, refresh], NO_LIST);
 
   const archetypeStatsSource = useLoaded(cubeID, needs("archetypeStats"),
     () => fetchJson(statsUrl(cubeID, "archetypes", {

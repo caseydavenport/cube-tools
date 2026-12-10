@@ -8,6 +8,7 @@ import { Group } from "@mantine/core"
 import { ColorImages } from "../../utils/Colors.js"
 import { colorName } from "../../utils/colorNames.js"
 import { SortFunc } from "../../utils/Utils.js"
+import { hasData } from "../../utils/dataKinds.js"
 import { colorColumnShown, shownColorSort } from "./colorSort.js"
 import { OpenInCharts, colorSide } from "../OpenInCharts.js"
 import { COLORS_COPY } from "./copy.js"
@@ -170,8 +171,37 @@ export function ColorStatsTable(input) {
   );
 }
 
+const MIRRORS_TIP = "Dropped leaves out games where both decks count toward the same color group. " +
+  "Those games always add one win and one loss, so they pull every group toward 50%. " +
+  "Dropping them shows the size of the gap players feel, but it isn't stronger evidence: " +
+  "the error bars widen to match."
+
+// MirrorsSwitch chooses whether color win rates count mirror matches. It
+// shows only for cubes with match results, since nothing else changes.
+function MirrorsSwitch({ info, value, onChange }) {
+  if (!hasData(info, "results")) {
+    return null
+  }
+  return (
+    <HoverInfo title="Mirror matches" info={MIRRORS_TIP}>
+      <div>
+        <ChoiceHeader
+          label="Mirror matches"
+          options={[
+            { label: "Counted", value: "counted" },
+            { label: "Dropped", value: "dropped" },
+          ]}
+          value={value}
+          onChange={onChange}
+        />
+      </div>
+    </HoverInfo>
+  )
+}
+
 // TableHeader holds the stats table's controls: mono, pairs, or trios; which
-// time bucket to look at; and how a deck's colors are counted.
+// time bucket to look at; how a deck's colors are counted; and whether win
+// rates count mirror matches.
 export function TableHeader(input) {
   // Build selected bucket dropdown.
   let bucketNames = new Array();
@@ -216,6 +246,8 @@ export function TableHeader(input) {
           value={input.colorMode}
           onChange={input.onColorModeChanged}
         />
+
+        <MirrorsSwitch info={input.info} value={input.colorMirrors} onChange={input.onColorMirrorsChanged} />
       </Group>
 
       <OpenInCharts slice={{ groupBy: colorSide("color", input.colorTypeSelection, input.colorMode) }} />

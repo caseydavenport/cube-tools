@@ -28,6 +28,20 @@ const (
 	ColorModePrimary colorMode = "primary"
 )
 
+// mirrorMode says whether a color row's win rate counts games against decks
+// that count toward the same row.
+type mirrorMode string
+
+const (
+	// MirrorsCounted counts every game, which is each deck's full record.
+	MirrorsCounted mirrorMode = "counted"
+
+	// MirrorsDropped leaves out games against a deck in the same row. Such a
+	// game always adds one win and one loss to the row, so counting it pulls
+	// every row toward 50% without adding information.
+	MirrorsDropped mirrorMode = "dropped"
+)
+
 // bayesPriorGames returns how many coin-flip games the Bayesian win rate mixes
 // in for a color mode. Measured on polyverse in October 2026: exact rows differ
 // by about 6 points beyond chance, which fits a 60-game prior. Inclusive rows
@@ -38,6 +52,17 @@ func bayesPriorGames(mode colorMode) float64 {
 		return 60
 	}
 	return 600
+}
+
+// mirrorPriorGames is bayesPriorGames for a mirror mode. Dropping mirrors
+// roughly doubled the best-minus-worst gap on polyverse (6.3 to 13.4 points,
+// December 2026), and the prior scales with one over the spread squared, so
+// it is a quarter of the counted prior.
+func mirrorPriorGames(mode colorMode, mirrors mirrorMode) float64 {
+	if mirrors == MirrorsDropped {
+		return bayesPriorGames(mode) / 4
+	}
+	return bayesPriorGames(mode)
 }
 
 // ColorStatsRequest holds the query parameters of the colors stats endpoint: the deck filters plus bucketing, color mode and confidence.
@@ -51,6 +76,9 @@ type ColorStatsRequest struct {
 
 	// ColorMode controls how decks are bucketed by color identity.
 	ColorMode colorMode `json:"color_mode"`
+
+	// Mirrors says whether win rates count games between two decks in the same row.
+	Mirrors mirrorMode `json:"mirrors"`
 
 	// Confidence level for the win-rate interval (0,1). Defaults to
 	// defaultConfidence. See confidence.go.
@@ -81,7 +109,7 @@ type ColorBucket struct {
 }
 
 // parseColorsRequest reads the colors query parameters, defaulting the color
-// mode to exact. It doesn't validate them.
+// mode to exact and mirrors to counted. It doesn't validate them.
 func parseColorsRequest(r *http.Request) *ColorStatsRequest {
 	p := ColorStatsRequest{}
 	p.BucketSize = query.GetInt(r, "bucket_size")
@@ -90,16 +118,23 @@ func parseColorsRequest(r *http.Request) *ColorStatsRequest {
 	if p.ColorMode == "" {
 		p.ColorMode = ColorModeExact
 	}
+	p.Mirrors = mirrorMode(r.URL.Query().Get("mirrors"))
+	if p.Mirrors == "" {
+		p.Mirrors = MirrorsCounted
+	}
 	p.Confidence = query.GetFloat(r, "confidence")
 	p.DecksRequest = decks.ParseDecksRequest(r)
 	return &p
 }
 
-// validateColorsRequest rejects an unknown color mode or a confidence outside
-// 0 to 1.
+// validateColorsRequest rejects an unknown color or mirror mode, or a
+// confidence outside 0 to 1.
 func validateColorsRequest(r ColorStatsRequest) error {
 	if r.ColorMode != ColorModeInclusive && r.ColorMode != ColorModeExact && r.ColorMode != ColorModePrimary {
 		return fmt.Errorf("invalid color_mode: %s", r.ColorMode)
+	}
+	if r.Mirrors != MirrorsCounted && r.Mirrors != MirrorsDropped {
+		return fmt.Errorf("invalid mirrors: %s", r.Mirrors)
 	}
 	if r.Confidence < 0 || r.Confidence > 1 {
 		return fmt.Errorf("invalid confidence: %f", r.Confidence)
@@ -143,29 +178,31 @@ func (d *colorStatsHandler) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
 		}).Info("Created buckets for response")
 		for _, b := range buckets {
 			resp.Buckets = append(resp.Buckets, &ColorBucket{
-				Colors: *colorsForDecks(b.AllDecks(), statsReq.ColorMode, statsReq.Confidence),
+				Colors: *colorsForDecks(b.AllDecks(), statsReq.ColorMode, statsReq.Mirrors, statsReq.Confidence),
 				Name:   b.Name(),
 				Start:  b.Start(),
 				Games:  b.TotalGames(),
 			})
 		}
 	} else {
-		resp.All = colorsForDecks(allDecks, statsReq.ColorMode, statsReq.Confidence)
+		resp.All = colorsForDecks(allDecks, statsReq.ColorMode, statsReq.Mirrors, statsReq.Confidence)
 	}
 
 	writeJSON(rw, resp, "colors")
 }
 
-// colorsForDecks computes color-bucketed deck stats. The same logic also lives
-// client-side in GetColorStats (ui/src/pages/Colors.js) for per-player
-// breakdowns and live re-filtering, so keep them in sync. A mode other than
-// the three colorMode constants leaves every row empty.
-func colorsForDecks(allDecks []*storage.Deck, mode colorMode, confidence float64) *Colors {
+// colorsForDecks computes color-bucketed deck stats. A mode other than the
+// three colorMode constants leaves every row empty. With mirrors dropped, each
+// row's record leaves out games against decks in the same row.
+func colorsForDecks(allDecks []*storage.Deck, mode colorMode, mirrors mirrorMode, confidence float64) *Colors {
 	colors := &Colors{Data: make(map[string]*colorStats)}
 
 	// Decks with no decklist and no recorded colors have unknown colors, not
 	// colorless ones. Leave them out entirely, including from Build %.
 	knownDecks := decksWithKnownColors(allDecks)
+
+	// Dropping mirrors needs each game's opponent, found within its draft.
+	opponents := storage.NewOpponentIndex(allDecks)
 
 	// totalCards is inflated the same way per-color counts are: in inclusive
 	// mode a WU deck contributes its cards to W, U, and WU buckets, so
@@ -182,7 +219,11 @@ func colorsForDecks(allDecks []*storage.Deck, mode colorMode, confidence float64
 
 		for _, identity := range identities {
 			row := colors.row(identity.String())
-			row.Add(deck)
+			if mirrors == MirrorsDropped {
+				row.addNonMirrorGames(deck, identity, mode, opponents)
+			} else {
+				row.Add(deck)
+			}
 			row.Trophies += deck.Trophies()
 			row.LastPlace += deck.LastPlace()
 			row.Top50 += deck.TopHalf()
@@ -221,7 +262,7 @@ func colorsForDecks(allDecks []*storage.Deck, mode colorMode, confidence float64
 		row.BuildPercent = pct(float64(row.NumDecks), float64(len(knownDecks)))
 		row.TotalPickPercentage = pct(float64(row.Cards), float64(totalCards))
 		row.Finalize()
-		row.SetBayesian(bayesPriorGames(mode))
+		row.SetBayesian(mirrorPriorGames(mode, mirrors))
 		row.SetInterval(zScore)
 		row.PercentOfWins = pct(float64(row.Wins), float64(totalWins))
 		logrus.WithFields(logrus.Fields{
@@ -250,6 +291,32 @@ func identitiesFor(deck *storage.Deck, mode colorMode) []types.ColorIdentity {
 		logrus.WithField("color_mode", mode).Warn("invalid color mode")
 	}
 	return nil
+}
+
+// addNonMirrorGames adds the deck's games to the row one at a time, skipping
+// games against a deck that counts toward the same row under mode. A game whose
+// opponent or opponent's colors are unknown is skipped too, since it can't be
+// told apart from a mirror.
+func (c *colorStats) addNonMirrorGames(deck *storage.Deck, identity types.ColorIdentity, mode colorMode, opponents *storage.OpponentIndex) {
+	for _, g := range deck.Games {
+		opp, ok := opponents.OpponentDeck(deck, g.Opponent)
+		if !ok || len(opp.GetColors()) == 0 {
+			continue
+		}
+		if slices.ContainsFunc(identitiesFor(opp, mode), identity.Equals) {
+			continue
+		}
+
+		// Count the game as the deck's record does: a tie or an unrecorded winner is a draw.
+		switch {
+		case g.Tie || g.Winner == "":
+			c.Draws++
+		case g.Winner == deck.Player:
+			c.Wins++
+		default:
+			c.Losses++
+		}
+	}
 }
 
 // countColorPips counts the colored mana symbols in the deck's nonland cards,

@@ -63,8 +63,8 @@ export function linkCheckUrl(cube, a, b) {
 // colorStatsUrl is the Colors page's request: color stats for the color mode
 // at the chosen confidence. A bucketSize above 0 asks for sliding time
 // buckets of that many drafts instead of one total.
-export function colorStatsUrl(cube, { start, end, size, colorMode, confidence, match }, bucketSize) {
-  const params = { start, end, size, color_mode: colorMode, confidence, match }
+export function colorStatsUrl(cube, { start, end, size, colorMode, mirrors, confidence, match }, bucketSize) {
+  const params = { start, end, size, color_mode: colorMode, mirrors, confidence, match }
   if (bucketSize > 0) {
     params.bucket_size = bucketSize
     params.sliding = true

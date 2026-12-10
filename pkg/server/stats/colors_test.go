@@ -324,9 +324,53 @@ func TestColorStats_SkipsDecksWithUnknownColors(t *testing.T) {
 	assert.Equal(t, 100.0, resp.All.Data["W"].BuildPercent)
 }
 
+// mirrorDraft is one draft of three decks: Freddie (W) beats Ozzy (WB) twice
+// and loses once to Joan (R), who also beats Stevie, whose deck wasn't recorded.
+func mirrorDraft() []*storage.Deck {
+	freddie := makeColorDeck("Freddie", []string{"W"}, []types.Game{
+		{Opponent: "Ozzy", Winner: "Freddie"},
+		{Opponent: "Ozzy", Winner: "Freddie"},
+		{Opponent: "Joan", Winner: "Joan"},
+	}, nil, nil)
+	ozzy := makeColorDeck("Ozzy", []string{"W", "B"}, []types.Game{
+		{Opponent: "Freddie", Winner: "Freddie"},
+		{Opponent: "Freddie", Winner: "Freddie"},
+	}, nil, nil)
+	joan := makeColorDeck("Joan", []string{"R"}, []types.Game{
+		{Opponent: "Freddie", Winner: "Joan"},
+		{Opponent: "Stevie", Winner: "Joan"},
+	}, nil, nil)
+	decks := []*storage.Deck{freddie, ozzy, joan}
+	for _, d := range decks {
+		d.Metadata.DraftID = 1
+	}
+	return decks
+}
+
+// Counting mirrors gives each row its decks' full records. Dropping them leaves
+// out Freddie and Ozzy's two white-versus-white games from the W row, keeps
+// Ozzy's games in the B row since Freddie plays no black, and leaves out Joan's
+// game against an opponent whose colors are unknown.
+func TestColorStats_Mirrors(t *testing.T) {
+	counted := getColorStats(t, mirrorDraft(), "?color_mode=inclusive").All.Data
+	assert.Equal(t, 2, counted["W"].Wins)
+	assert.Equal(t, 3, counted["W"].Losses)
+	assert.Equal(t, 2, counted["R"].Wins)
+
+	dropped := getColorStats(t, mirrorDraft(), "?color_mode=inclusive&mirrors=dropped").All.Data
+	assert.Equal(t, 0, dropped["W"].Wins)
+	assert.Equal(t, 1, dropped["W"].Losses)
+	assert.Equal(t, 0, dropped["B"].Wins)
+	assert.Equal(t, 2, dropped["B"].Losses)
+	assert.Equal(t, 1, dropped["R"].Wins)
+
+	// Dropped rows shrink by a quarter of the inclusive prior: (0 + 75) / (1 + 150) = 49.7%.
+	assert.Equal(t, 49.7, dropped["W"].BayesianWinPercent)
+}
+
 func TestColorStats_RejectsBadParameters(t *testing.T) {
 	handler := &colorStatsHandler{q: deckquery.New(&mockDeckStorage{decks: percentDecks()}, testCubeSource{})}
-	for _, query := range []string{"?color_mode=bogus", "?confidence=1.5", "?confidence=-0.1"} {
+	for _, query := range []string{"?color_mode=bogus", "?mirrors=bogus", "?confidence=1.5", "?confidence=-0.1"} {
 		t.Run(query, func(t *testing.T) {
 			rr := httptest.NewRecorder()
 			handler.ServeHTTP(rr, httptest.NewRequest(http.MethodGet, "/api/stats/colors"+query, nil))
