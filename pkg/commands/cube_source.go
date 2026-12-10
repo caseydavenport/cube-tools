@@ -13,11 +13,16 @@ import (
 	"github.com/caseydavenport/cube-tools/pkg/types"
 )
 
+// cubeClient fetches cube lists from CubeCobra. The server fetches every cube
+// before it starts listening, so a timeout keeps a stalled CubeCobra from
+// holding up startup forever.
+var cubeClient = &http.Client{Timeout: 30 * time.Second}
+
 // fetchCube builds a cube's card list from its CubeCobra list: the mainboard
 // names hydrated from oracle data, then enriched with CubeCobra draft Elo, the
 // printings the cube owner picked, and their per-card tags.
 func fetchCube(baseURL, ccID string) (*types.Cube, error) {
-	ccCube, err := fetchCubeCobra(http.DefaultClient, baseURL, ccID)
+	ccCube, err := fetchCubeCobra(cubeClient, baseURL, ccID)
 	if err != nil {
 		return nil, err
 	}

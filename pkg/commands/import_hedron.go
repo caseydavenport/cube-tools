@@ -23,6 +23,11 @@ import (
 // at a test server.
 var hedronBaseURL = "https://hedron.network"
 
+// hedronClient makes every Hedron Network request. A timeout keeps a stalled
+// Hedron from hanging an import request, and a minute leaves room to download
+// a whole photo.
+var hedronClient = &http.Client{Timeout: time.Minute}
+
 var (
 	hedronCubeID  string
 	hedronDraftID string
@@ -140,7 +145,7 @@ type HedronMatch struct {
 // ListHedronDrafts returns every draft Hedron Network has for the given
 // CubeCobra cube id.
 func ListHedronDrafts(cubeID string) ([]HedronDraft, error) {
-	resp, err := http.Get(fmt.Sprintf("%s/cube-results/search?cubeId=%s", hedronBaseURL, cubeID))
+	resp, err := hedronClient.Get(fmt.Sprintf("%s/cube-results/search?cubeId=%s", hedronBaseURL, cubeID))
 	if err != nil {
 		return nil, err
 	}
@@ -384,7 +389,7 @@ func forceLandscape(path string) error {
 // downloadFile saves the body of a GET of url at path, replacing any file
 // there. A non-200 answer is an error.
 func downloadFile(url, path string) error {
-	resp, err := http.Get(url)
+	resp, err := hedronClient.Get(url)
 	if err != nil {
 		return err
 	}

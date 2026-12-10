@@ -120,8 +120,9 @@ func exportToCC(draft drafts.Draft) {
 	}
 
 	// Cube Cobra answers with redirects that carry the record ID, so don't
-	// follow them.
+	// follow them. The timeout keeps a stalled Cube Cobra from hanging the export.
 	client := &http.Client{
+		Timeout: 30 * time.Second,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
