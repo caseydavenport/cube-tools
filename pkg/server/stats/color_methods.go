@@ -122,7 +122,7 @@ func colorMethodWinRates(allDecks []*storage.Deck, mirrors mirrorMode, z float64
 	// Every method reads each deck's card counts many times, so count them once.
 	numCardsByDeck := make(map[*storage.Deck]map[string]int, len(listed))
 	for _, d := range listed {
-		numCardsByDeck[d] = nonlandCardsByColor(d)
+		numCardsByDeck[d] = d.SpellsByColor()
 	}
 
 	resp := &ColorMethodsResponse{}
@@ -154,7 +154,7 @@ func colorMethodWinRates(allDecks []*storage.Deck, mirrors mirrorMode, z float64
 }
 
 // methodWeight is how much the deck's games count toward color under method,
-// from 0 for not at all. numCardsByColor is the deck's nonlandCardsByColor.
+// from 0 for not at all. numCardsByColor is the deck's SpellsByColor.
 func methodWeight(d *storage.Deck, numCardsByColor map[string]int, color string, method colorMethod) float64 {
 	switch method {
 	case ColorMethodInclusive:

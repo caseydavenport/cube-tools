@@ -30,6 +30,7 @@ func Enrich(decks []*Deck) {
 			GameDraws:   d.GameDraws(),
 			Trophies:    d.Trophies(),
 			LastPlace:   d.LastPlace(),
+			Colors:      append([]string{}, d.GetColors().Slice()...),
 		}
 	}
 }

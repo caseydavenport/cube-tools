@@ -65,67 +65,6 @@ export function CountManaPips(cards) {
   return counts
 }
 
-// Returns the colors that make up this deck. We use a couple of measures to determine this.
-// - Looking at the basic lands within the deck to determine which colors are being run.
-// - Counting the number of cards of a certain color (excluding hybrids).
-export function ExtractColors({deck}) {
-  if (!deck || !deck.mainboard) {
-    return null;
-  }
-  if (deck.colors) {
-    // Decks can override auto-detection by specifying
-    // colors explicitly. This is useful if, for example, they only
-    // have a single hybrid card and we don't want this deck to count towards that
-    // card's colors.
-    return deck.colors
-  }
-
-  // Check individual card colors.
-
-  // Calculate the colors based on the card list.
-  let i = 0
-  let colors = new Map()
-  while (i < deck.mainboard.length) {
-    let card = deck.mainboard[i];
-    i++
-    if (card && IsBasicLand(card)) {
-      // Use the basic land types to determine what colors this deck is.
-      // This is generally more accurate than basing it off of cards, because oftentimes
-      // hybrid cards incorrectly lead the code into thinking a two-color deck is actually three-color.
-      switch (card.name) {
-        case "Forest":
-          colors.set("G", true);
-          break;
-        case "Swamp":
-          colors.set("B", true);
-          break;
-        case "Island":
-          colors.set("U", true);
-          break;
-        case "Plains":
-          colors.set("W", true);
-          break;
-        case "Mountain":
-          colors.set("R", true);
-          break;
-        default:
-          console.log("Unexpected basic land: " + card.name)
-      }
-    } else if (card && !IsBasicLand(card)) {
-      // Skip hybrid cards, as we can't determine if the deck is running one color, the other, or both.
-      if (card.colors == null || (card.mana_cost && card.mana_cost.includes("/"))) {
-        continue
-      }
-
-      // Otherwise, include all the card's colors.
-      for (let i in card.colors) {
-        colors.set(card.colors[i], true)
-      }
-    }
-  }
-  return Array.from(colors.keys());
-}
-
 // StdDev takes a list of numbers and returns the sample standard deviation of that set.
 export function StdDev(data) {
   if (data.length < 2) {

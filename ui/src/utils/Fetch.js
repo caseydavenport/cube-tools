@@ -1,4 +1,4 @@
-import { AverageCMC, ExtractColors } from "../utils/Utils.js"
+import { AverageCMC } from "../utils/Utils.js"
 
 export async function LoadCube(cube, onFetch) {
   const resp = await fetch(`/api/${cube}/cube`);
@@ -12,12 +12,12 @@ export async function LoadCube(cube, onFetch) {
 
 // decorateDeck applies the client-side derived fields the UI expects on every
 // deck. colors_override preserves the raw server override (absent when the deck
-// uses inferred colors) because ExtractColors below overwrites d.colors with the
-// effective color list.
+// uses inferred colors), since d.colors becomes the effective color list the
+// server worked out.
 export function decorateDeck(d) {
   d.avg_cmc = AverageCMC({deck: d})
   d.colors_override = (d.colors && d.colors.length) ? d.colors : null
-  d.colors = ExtractColors({deck: d})
+  d.colors = (d.stats && d.stats.colors) || []
   if (d.matches === null) {
     d.matches = []
   }

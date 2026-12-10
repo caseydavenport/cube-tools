@@ -302,16 +302,42 @@ func TestGetColors_ExplicitColors(t *testing.T) {
 	assert.False(t, colors["B"])
 }
 
-func TestGetColors_InferredFromMainboard(t *testing.T) {
+// Two red spells make the deck red; one splashed blue spell doesn't make it blue.
+func TestGetColors_NeedsTwoSpells(t *testing.T) {
+	d := NewDeck()
+	d.Mainboard = []Card{
+		{Name: "Lightning Bolt", Colors: []string{"R"}},
+		{Name: "Fireblast", Colors: []string{"R"}},
+		{Name: "Counterspell", Colors: []string{"U"}},
+	}
+	assert.Equal(t, "R", d.GetColors().String())
+
+	// A second blue spell makes blue count too.
+	d.Mainboard = append(d.Mainboard, Card{Name: "Brainstorm", Colors: []string{"U"}})
+	assert.Equal(t, "UR", d.GetColors().String())
+}
+
+// Colored lands don't count as spells of their color.
+func TestGetColors_IgnoresLands(t *testing.T) {
+	d := NewDeck()
+	d.Mainboard = []Card{
+		{Name: "Lightning Bolt", Colors: []string{"R"}},
+		{Name: "Fireblast", Colors: []string{"R"}},
+		{Name: "Dryad Arbor", Colors: []string{"G"}, Types: []string{"Land", "Creature"}},
+		{Name: "Dryad Arbor", Colors: []string{"G"}, Types: []string{"Land", "Creature"}},
+	}
+	assert.Equal(t, "R", d.GetColors().String())
+}
+
+// A list where no color reaches two spells keeps every color it has, so a
+// short or partial list doesn't come out colorless.
+func TestGetColors_ShortListFallsBack(t *testing.T) {
 	d := NewDeck()
 	d.Mainboard = []Card{
 		{Name: "Lightning Bolt", Colors: []string{"R"}},
 		{Name: "Counterspell", Colors: []string{"U"}},
 	}
-	colors := d.GetColors()
-	assert.True(t, colors["R"])
-	assert.True(t, colors["U"])
-	assert.Equal(t, 2, len(colors))
+	assert.Equal(t, "UR", d.GetColors().String())
 }
 
 func TestGetColors_SkipsHybrid(t *testing.T) {

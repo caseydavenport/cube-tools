@@ -69,6 +69,10 @@ type Stats struct {
 	GameDraws   int `json:"game_draws"`
 	Trophies    int `json:"trophies"`
 	LastPlace   int `json:"last_place"`
+
+	// Colors are the deck's colors in WUBRG order, by the server's rule
+	// (types.Deck.GetColors), so the UI never infers them itself.
+	Colors []string `json:"colors"`
 }
 
 // deckKey identifies a precise deck: its ID within its draft.

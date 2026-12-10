@@ -421,9 +421,14 @@ func (d *Deck) Finishes() []string {
 	return finishes
 }
 
+// MinSpellsForColor is how many nonland cards of a color make an inferred deck
+// that color. One stray off-color spell doesn't; two make a splash.
+const MinSpellsForColor = 2
+
 // GetColors returns the deck's colors: the explicit Colors when set, otherwise
-// the union of the mainboard cards' colors, skipping hybrid cards since they
-// may be played for just one of their colors.
+// each color with at least MinSpellsForColor nonland cards, counted as
+// SpellsByColor does. A list where no color reaches the minimum falls back to
+// every color it has, so a short list still has colors.
 func (d *Deck) GetColors() ColorIdentity {
 	colors := make(map[string]bool)
 	if len(d.Colors) > 0 {
@@ -433,15 +438,36 @@ func (d *Deck) GetColors() ColorIdentity {
 		return colors
 	}
 
-	for _, card := range d.Mainboard {
-		if card.IsHybrid() {
-			continue
+	numSpellsByColor := d.SpellsByColor()
+	for color, n := range numSpellsByColor {
+		if n >= MinSpellsForColor {
+			colors[color] = true
 		}
-		for _, color := range card.Colors {
+	}
+
+	// A list too short for any color to reach the minimum keeps all its colors, rather than none.
+	if len(colors) == 0 {
+		for color := range numSpellsByColor {
 			colors[color] = true
 		}
 	}
 	return colors
+}
+
+// SpellsByColor counts the deck's nonland mainboard cards of each color. A
+// gold card counts for each of its colors. Hybrid cards are skipped, since
+// they may be played for just one of their colors.
+func (d *Deck) SpellsByColor() map[string]int {
+	numSpellsByColor := map[string]int{}
+	for _, card := range d.Mainboard {
+		if card.IsLand() || card.IsHybrid() {
+			continue
+		}
+		for _, color := range card.Colors {
+			numSpellsByColor[color]++
+		}
+	}
+	return numSpellsByColor
 }
 
 // splashPipRatio is the fraction of the weaker main color's pips below which an
