@@ -405,11 +405,9 @@ func TestStore_CachesEachCubeSeparately(t *testing.T) {
 
 	_, err := s.List("polyverse", &DecksRequest{})
 	assert.NoError(t, err)
-	assert.Contains(t, s.caches, "polyverse")
-	assert.NotContains(t, s.caches, "aurora")
+	assert.Equal(t, []string{"polyverse"}, cachedCubes(s))
 
 	_, err = s.List("aurora", &DecksRequest{})
 	assert.NoError(t, err)
-	assert.Contains(t, s.caches, "polyverse")
-	assert.Contains(t, s.caches, "aurora")
+	assert.Equal(t, []string{"aurora", "polyverse"}, cachedCubes(s))
 }

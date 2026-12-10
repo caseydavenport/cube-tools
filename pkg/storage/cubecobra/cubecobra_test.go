@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/caseydavenport/cube-tools/pkg/storage"
 	"github.com/caseydavenport/cube-tools/pkg/types"
@@ -178,6 +179,48 @@ func TestFetchIsCached(t *testing.T) {
 	}
 	if got := requests.Load(); got != 1 {
 		t.Errorf("server saw %d requests, want 1", got)
+	}
+}
+
+func TestSlowCubeDoesNotBlockOthers(t *testing.T) {
+	entered := make(chan struct{}, 1)
+	release := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// The slow cube's request stalls until the test releases it.
+		if r.URL.Path == "/cube/records/analysisdata/slow" {
+			entered <- struct{}{}
+			<-release
+		}
+		if _, err := w.Write([]byte(analysisFixture)); err != nil {
+			t.Error(err)
+		}
+	}))
+	defer srv.Close()
+	b := New(srv.URL, fakeCube{})
+
+	slow := make(chan error, 1)
+	go func() {
+		_, err := b.RawDecks("cc:slow")
+		slow <- err
+	}()
+	<-entered
+
+	fast := make(chan error, 1)
+	go func() {
+		_, err := b.RawDecks("cc:polyversal")
+		fast <- err
+	}()
+	select {
+	case err := <-fast:
+		if err != nil {
+			t.Error(err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Error("fetching one cube waited on another cube's fetch")
+	}
+	close(release)
+	if err := <-slow; err != nil {
+		t.Error(err)
 	}
 }
 

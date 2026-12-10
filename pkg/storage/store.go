@@ -3,6 +3,8 @@ package storage
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
+	"slices"
 	"sync"
 	"time"
 
@@ -18,10 +20,7 @@ type Store struct {
 	backend  Backend
 	players  PlayerSource
 	readOnly bool
-
-	// mu guards caches.
-	mu     sync.Mutex
-	caches map[string]*cubeCache
+	caches   cubeCaches
 }
 
 // cubeCache is one cube's enriched decks, indexed by (draft, deck ID), and
@@ -30,6 +29,56 @@ type cubeCache struct {
 	decks    []*Deck
 	lookup   map[deckKey]*Deck
 	loadedAt time.Time
+}
+
+// lockedCache holds one cube's lock and its cache, which is nil before the
+// first load. The cache is only read or changed inside cubeCaches.withCube,
+// which holds the lock.
+type lockedCache struct {
+	mu    sync.Mutex
+	cache *cubeCache
+}
+
+// cubeCaches gives each cube a lock of its own, so a slow load of one cube,
+// such as a CubeCobra fetch, never holds up a request for another. A cube's
+// lock covers loading it and each write's read, change and save, so two writes
+// to one cube never interleave.
+type cubeCaches struct {
+	mu     sync.Mutex
+	byCube map[string]*lockedCache
+}
+
+// withCube runs fn while holding the cube's lock, creating the cube's entry on
+// first use. The lock on the whole map is held only for the lookup.
+func (ce *cubeCaches) withCube(cube string, fn func(e *lockedCache) error) error {
+	ce.mu.Lock()
+	if ce.byCube == nil {
+		ce.byCube = map[string]*lockedCache{}
+	}
+	e, ok := ce.byCube[cube]
+	if !ok {
+		e = &lockedCache{}
+		ce.byCube[cube] = e
+	}
+	ce.mu.Unlock()
+
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return fn(e)
+}
+
+// dropAll clears every cube's cache. It waits for any load or write in
+// progress on a cube before clearing that cube, so a load that began before
+// the call can't put stale decks back afterward.
+func (ce *cubeCaches) dropAll() {
+	ce.mu.Lock()
+	entries := slices.Collect(maps.Values(ce.byCube))
+	ce.mu.Unlock()
+	for _, e := range entries {
+		e.mu.Lock()
+		e.cache = nil
+		e.mu.Unlock()
+	}
 }
 
 // cacheTTL is how long a cube's cache is served before the next access
@@ -158,9 +207,7 @@ func (s *Store) playerStore() (PlayerStore, error) {
 // invalidateAll drops every cached cube, so the next read resolves the
 // current player names and groups.
 func (s *Store) invalidateAll() {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.caches = nil
+	s.caches.dropAll()
 }
 
 // CreateDraft saves a new draft of decks played with the snapshot cube list
@@ -192,37 +239,40 @@ func (s *Store) CreateDraft(cube string, meta types.DraftMetadata, snapshot *typ
 		seen[d.PlayerID] = true
 	}
 
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	id, err := s.backend.CreateDraft(cube, meta, snapshot, decks)
-	if err != nil {
-		return 0, err
-	}
-	delete(s.caches, cube)
-	return id, nil
+	var id int
+	err = s.caches.withCube(cube, func(locked *lockedCache) error {
+		var err error
+		id, err = s.backend.CreateDraft(cube, meta, snapshot, decks)
+		if err != nil {
+			return err
+		}
+		locked.cache = nil
+		return nil
+	})
+	return id, err
 }
 
 // List returns the cube's enriched decks matching req, which may be nil for
 // all of them. The decks come from a cache shared between callers, so they
 // must not be modified.
 func (s *Store) List(cube string, req *DecksRequest) ([]*Deck, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	c, err := s.cacheForLocked(cube)
-	if err != nil {
-		return nil, err
-	}
-	return filter(c.decks, req), nil
+	var out []*Deck
+	err := s.caches.withCube(cube, func(locked *lockedCache) error {
+		c, err := s.cached(cube, locked)
+		if err != nil {
+			return err
+		}
+		out = filter(c.decks, req)
+		return nil
+	})
+	return out, err
 }
 
-// cacheForLocked returns the cube's cache, loading it from the backend and
-// enriching on a miss. The caller must hold s.mu.
-func (s *Store) cacheForLocked(cube string) (*cubeCache, error) {
-	if s.caches == nil {
-		s.caches = map[string]*cubeCache{}
-	}
-	if c, ok := s.caches[cube]; ok && (s.readOnly || time.Since(c.loadedAt) < cacheTTL) {
-		return c, nil
+// cached returns the cube's cache held in locked, loading it from the backend
+// and enriching on a miss. The caller must be inside withCube for this cube.
+func (s *Store) cached(cube string, locked *lockedCache) (*cubeCache, error) {
+	if locked.cache != nil && (s.readOnly || time.Since(locked.cache.loadedAt) < cacheTTL) {
+		return locked.cache, nil
 	}
 
 	// Miss: load, name and enrich the whole cube, since opponent win rates
@@ -239,7 +289,7 @@ func (s *Store) cacheForLocked(cube string) (*cubeCache, error) {
 	for _, d := range loaded {
 		c.lookup[deckKey{draft: d.Metadata.DraftID, id: d.ID}] = d
 	}
-	s.caches[cube] = c
+	locked.cache = c
 	return c, nil
 }
 
@@ -251,8 +301,18 @@ func (s *Store) UpdateDeckMeta(cube string, w DeckMetaWrite) (*Deck, error) {
 	if !s.Writable(cube) {
 		return nil, ErrReadOnly
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	var out *Deck
+	err := s.caches.withCube(cube, func(locked *lockedCache) error {
+		var err error
+		out, err = s.updateDeckMeta(cube, locked, w)
+		return err
+	})
+	return out, err
+}
+
+// updateDeckMeta does UpdateDeckMeta's work. The caller must be inside
+// withCube for this cube, so no other write to it can interleave.
+func (s *Store) updateDeckMeta(cube string, locked *lockedCache, w DeckMetaWrite) (*Deck, error) {
 	decks, err := s.backend.LoadDraft(cube, w.DraftID)
 	if err != nil {
 		return nil, err
@@ -275,7 +335,7 @@ func (s *Store) UpdateDeckMeta(cube string, w DeckMetaWrite) (*Deck, error) {
 	if err := s.backend.SaveDecks(cube, w.DraftID, []*Deck{target}); err != nil {
 		return nil, err
 	}
-	changed, err := s.reloadLocked(cube, w.DraftID, []*Deck{target})
+	changed, err := s.reload(cube, locked, w.DraftID, []*Deck{target})
 	if err != nil {
 		return nil, err
 	}
@@ -293,8 +353,18 @@ func (s *Store) SaveDeckRecord(cube string, e RecordEdit) ([]*Deck, error) {
 	if !s.Writable(cube) {
 		return nil, ErrReadOnly
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	var out []*Deck
+	err := s.caches.withCube(cube, func(locked *lockedCache) error {
+		var err error
+		out, err = s.saveDeckRecord(cube, locked, e)
+		return err
+	})
+	return out, err
+}
+
+// saveDeckRecord does SaveDeckRecord's work. The caller must be inside
+// withCube for this cube, so no other write to it can interleave.
+func (s *Store) saveDeckRecord(cube string, locked *lockedCache, e RecordEdit) ([]*Deck, error) {
 	decks, err := s.backend.LoadDraft(cube, e.DraftID)
 	if err != nil {
 		return nil, err
@@ -332,7 +402,7 @@ func (s *Store) SaveDeckRecord(cube string, e RecordEdit) ([]*Deck, error) {
 	if err := s.backend.SaveDecks(cube, e.DraftID, changed); err != nil {
 		return nil, err
 	}
-	return s.reloadLocked(cube, e.DraftID, changed)
+	return s.reload(cube, locked, e.DraftID, changed)
 }
 
 // assignPlayer points target at playerID, or makes it anonymous for zero,
@@ -360,11 +430,11 @@ func (s *Store) assignPlayer(decks []*Deck, target *Deck, playerID int) error {
 	return nil
 }
 
-// reloadLocked drops the cube's cache after a write and returns the freshly
-// enriched copies of the given decks. The caller must hold s.mu.
-func (s *Store) reloadLocked(cube string, draftID int, written []*Deck) ([]*Deck, error) {
-	delete(s.caches, cube)
-	c, err := s.cacheForLocked(cube)
+// reload drops the cube's cache after a write and returns the freshly enriched
+// copies of the given decks. The caller must be inside withCube for this cube.
+func (s *Store) reload(cube string, locked *lockedCache, draftID int, written []*Deck) ([]*Deck, error) {
+	locked.cache = nil
+	c, err := s.cached(cube, locked)
 	if err != nil {
 		return nil, err
 	}

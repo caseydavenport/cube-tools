@@ -2,6 +2,8 @@ package storage
 
 import (
 	"errors"
+	"slices"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -166,12 +168,110 @@ func TestReadOnlyStoreRefusesEveryWrite(t *testing.T) {
 	assert.ErrorIs(t, err, ErrReadOnly)
 }
 
+// cachedCubes lists, sorted, the cubes the Store holds a cache for.
+func cachedCubes(s *Store) []string {
+	var out []string
+	for cube, e := range s.caches.byCube {
+		if e.cache != nil {
+			out = append(out, cube)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+// renamingPlayers is a player list with no players that accepts every rename.
+// The PlayerStore methods it doesn't define panic through the nil embedded
+// interface.
+type renamingPlayers struct {
+	PlayerStore
+}
+
+func (renamingPlayers) Players() (*players.List, error) {
+	return &players.List{}, nil
+}
+
+func (renamingPlayers) RenamePlayer(id int, name string) (players.Player, error) {
+	return players.Player{ID: id, Name: name}, nil
+}
+
+func TestStore_RenameDropsEveryCubeCache(t *testing.T) {
+	s := NewStore(&fakeBackend{}, WithPlayers(renamingPlayers{}))
+	for _, cube := range []string{"aurora", "polyverse"} {
+		_, err := s.List(cube, nil)
+		require.NoError(t, err)
+	}
+	require.Equal(t, []string{"aurora", "polyverse"}, cachedCubes(s))
+
+	_, err := s.RenamePlayer(1, "Freddie")
+	require.NoError(t, err)
+	assert.Empty(t, cachedCubes(s))
+}
+
+// blockingBackend holds up loading the "slow" cube until release is closed,
+// and counts how many times it loaded it.
+type blockingBackend struct {
+	fakeBackend
+	entered   chan struct{}
+	release   chan struct{}
+	slowLoads atomic.Int32
+}
+
+func (b *blockingBackend) RawDecks(cube string) ([]*Deck, error) {
+	if cube == "slow" {
+		b.slowLoads.Add(1)
+		b.entered <- struct{}{}
+		<-b.release
+	}
+	return b.fakeBackend.RawDecks(cube)
+}
+
+// listInBackground lists the cube on another goroutine and returns a channel
+// that receives the error once the list returns.
+func listInBackground(s *Store, cube string) <-chan error {
+	done := make(chan error, 1)
+	go func() {
+		_, err := s.List(cube, nil)
+		done <- err
+	}()
+	return done
+}
+
+func TestStore_SlowCubeDoesNotBlockOthers(t *testing.T) {
+	b := &blockingBackend{entered: make(chan struct{}, 1), release: make(chan struct{})}
+	s := NewStore(b)
+	slow := listInBackground(s, "slow")
+	<-b.entered
+
+	select {
+	case err := <-listInBackground(s, "fast"):
+		assert.NoError(t, err)
+	case <-time.After(5 * time.Second):
+		t.Error("listing one cube waited on another cube's load")
+	}
+	close(b.release)
+	assert.NoError(t, <-slow)
+}
+
+func TestStore_ConcurrentMissesOnOneCubeLoadItOnce(t *testing.T) {
+	b := &blockingBackend{entered: make(chan struct{}, 2), release: make(chan struct{})}
+	s := NewStore(b)
+	first := listInBackground(s, "slow")
+	<-b.entered
+	second := listInBackground(s, "slow")
+
+	close(b.release)
+	assert.NoError(t, <-first)
+	assert.NoError(t, <-second)
+	assert.Equal(t, int32(1), b.slowLoads.Load(), "the second list waits for the first load and reuses it")
+}
+
 func TestReadOnlyStoreKeepsCache(t *testing.T) {
 	b := &fakeBackend{decks: []*Deck{{}}}
 	s := NewStore(b, WithReadOnly())
 	first, err := s.List("c", &DecksRequest{})
 	require.NoError(t, err)
-	s.caches["c"].loadedAt = time.Now().Add(-time.Hour)
+	s.caches.byCube["c"].cache.loadedAt = time.Now().Add(-time.Hour)
 	b.decks = nil
 	again, err := s.List("c", &DecksRequest{})
 	require.NoError(t, err)

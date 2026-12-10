@@ -30,13 +30,18 @@ type Backend struct {
 	baseURL string
 	src     types.CubeSource
 
+	// mu guards only the cache map; each cube's fetch holds its own lock, so
+	// a slow fetch of one cube never holds up another.
 	mu     sync.Mutex
-	cache  map[string]cachedResponse
+	cache  map[string]*cachedResponse
 	client *http.Client
 }
 
-// cachedResponse is a fetched analysisdata response and when it was fetched.
+// cachedResponse is a cube's fetched analysisdata response and when it was
+// fetched. Its lock is held across the fetch, so concurrent requests for the
+// same cube wait for one fetch instead of each sending their own.
 type cachedResponse struct {
+	mu      sync.Mutex
 	resp    analysisResponse
 	fetched time.Time
 }
@@ -48,7 +53,7 @@ func New(baseURL string, src types.CubeSource) *Backend {
 	return &Backend{
 		baseURL: baseURL,
 		src:     src,
-		cache:   map[string]cachedResponse{},
+		cache:   map[string]*cachedResponse{},
 		client:  &http.Client{Timeout: 30 * time.Second},
 	}
 }
@@ -81,11 +86,22 @@ type analysisCard struct {
 
 // fetch returns the cube's analysisdata, served from the TTL cache when fresh.
 func (b *Backend) fetch(cube string) (analysisResponse, error) {
+	// Find or create the cube's cache entry, holding the map lock only for that.
 	ccid := cubes.CubeCobraID(cube)
 	b.mu.Lock()
-	defer b.mu.Unlock()
-	if c, ok := b.cache[ccid]; ok && time.Since(c.fetched) < fetchTTL {
-		return c.resp, nil
+	cached, ok := b.cache[ccid]
+	if !ok {
+		cached = &cachedResponse{}
+		b.cache[ccid] = cached
+	}
+	b.mu.Unlock()
+
+	// A fresh response is reused. A never-fetched entry has a zero time, which
+	// is always past the TTL.
+	cached.mu.Lock()
+	defer cached.mu.Unlock()
+	if time.Since(cached.fetched) < fetchTTL {
+		return cached.resp, nil
 	}
 	url := fmt.Sprintf("%s/cube/records/analysisdata/%s", b.baseURL, ccid)
 	resp, err := b.client.Get(url)
@@ -108,7 +124,7 @@ func (b *Backend) fetch(cube string) (analysisResponse, error) {
 	if err := json.Unmarshal(body, &out); err != nil {
 		return analysisResponse{}, err
 	}
-	b.cache[ccid] = cachedResponse{resp: out, fetched: time.Now()}
+	cached.resp, cached.fetched = out, time.Now()
 	return out, nil
 }
 
