@@ -156,3 +156,17 @@ func TestDraftsHandlerReportsConflicts(t *testing.T) {
 		t.Fatalf("drafts = %+v", out.Drafts)
 	}
 }
+
+// An existing session can hold a photo whose box list is empty; that photo has
+// no work on it, so it doesn't make the player in progress.
+func TestPlayerStatusIgnoresEmptyPhotoLists(t *testing.T) {
+	empty := &PlayerWork{Boxes: map[string][]Box{"img/p3/checkin-1.jpg": {}}, DeckBoxes: map[string][]Box{"img/p3/deck-1.jpg": nil}}
+	if got := playerStatus(empty, false); got != statusUnstarted {
+		t.Errorf("empty photo lists: status = %s, want %s", got, statusUnstarted)
+	}
+
+	started := &PlayerWork{Boxes: map[string][]Box{"img/p3/checkin-1.jpg": {{Chosen: "Ponder"}}}}
+	if got := playerStatus(started, false); got != statusInProgress {
+		t.Errorf("one box: status = %s, want %s", got, statusInProgress)
+	}
+}

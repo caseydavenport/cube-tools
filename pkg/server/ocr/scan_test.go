@@ -30,9 +30,23 @@ func (scanFakeDetector) MatchRegion(_ string, box ocrpkg.Bbox, _ *types.Cube) (o
 	return ocrpkg.MatchResult{Bbox: box}, nil
 }
 
+// emptyDetector finds no cards in any photo.
+type emptyDetector struct {
+	scanFakeDetector
+}
+
+func (emptyDetector) DetectPhoto(string, *types.Cube, string) ([]ocrpkg.MatchResult, error) {
+	return nil, nil
+}
+
 func startScan(t *testing.T, root string, draft drafts.Draft) {
 	t.Helper()
-	h := ScanStartHandler(scanFakeDetector{}, root)
+	startScanWith(t, scanFakeDetector{}, root, draft)
+}
+
+func startScanWith(t *testing.T, det Detector, root string, draft drafts.Draft) {
+	t.Helper()
+	h := ScanStartHandler(det, root)
 	r := draftReq(t, "POST", "/scan", draft)
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, r)
@@ -85,6 +99,25 @@ func TestScanFillsSession(t *testing.T) {
 	}
 	if len(pw.DeckBoxes[deck]) != 1 || pw.DeckBoxes[deck][0].Chosen != "Brainstorm" {
 		t.Fatalf("deck boxes = %+v", pw.DeckBoxes)
+	}
+}
+
+// A scan that finds no cards saves nothing, so the player still reads as
+// unstarted rather than in progress with no work to show.
+func TestScanFindingNothingLeavesPlayerUnstarted(t *testing.T) {
+	root := t.TempDir()
+	draft := setupCube(t, root)
+	writeFile(t, filepath.Join(draft.Dir, "img/p3/checkin-1.jpg"), "x")
+
+	startScanWith(t, emptyDetector{}, root, draft)
+	waitScanDone(t, draft.ID)
+
+	s, err := LoadSession(draft)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := playerStatus(s.Players["p3"], false); got != statusUnstarted {
+		t.Fatalf("status = %s, want %s; work = %+v", got, statusUnstarted, s.Players["p3"])
 	}
 }
 

@@ -343,10 +343,50 @@ func ocrCard(src gocv.Mat, top cardTop, cube *types.Cube) cardOCR {
 	return cardOCR{result: result}
 }
 
+// keptMatches returns the matched cards from each card's OCR outcome, in card
+// order. A card tesseract failed on is logged and skipped, but when it failed
+// on every card it read, the photo can't be trusted as empty, so that is an
+// error.
+func keptMatches(outcomes []cardOCR) ([]MatchResult, error) {
+	var matches []MatchResult
+	var numRead, numFailed int
+	var firstErr error
+	for i, outcome := range outcomes {
+		// A blank name strip had nothing to read, so it neither fails nor counts.
+		if outcome.empty {
+			continue
+		}
+		numRead++
+		if outcome.err != nil {
+			logrus.WithError(outcome.err).WithField("card_index", i).Warn("skip card: tesseract failed")
+			numFailed++
+			if firstErr == nil {
+				firstErr = outcome.err
+			}
+			continue
+		}
+
+		// Text that matches no cube card was read fine; it just isn't kept.
+		if outcome.result.Band == ConfidenceUnmatched {
+			continue
+		}
+		matches = append(matches, outcome.result)
+	}
+	if numRead > 0 && numFailed == numRead {
+		return nil, fmt.Errorf("tesseract failed on all %d cards: %w", numFailed, firstErr)
+	}
+	return matches, nil
+}
+
 // DetectAndMatch loads the image, detects card tops by their sleeve color, OCRs
 // each card's name band, fuzzy-matches it against the cube, and returns one
 // MatchResult per accepted card (after anchor dedupe).
 func DetectAndMatch(imagePath string, cube *types.Cube, opts DetectOptions) ([]MatchResult, error) {
+	// Check for tesseract first, so a missing install says so instead of
+	// looking like a photo with no cards in it.
+	if err := checkTesseract(); err != nil {
+		return nil, err
+	}
 	src, err := readRotatedImage(imagePath, opts.RotateDegrees)
 	if err != nil {
 		return nil, err
@@ -376,19 +416,9 @@ func DetectAndMatch(imagePath string, cube *types.Cube, opts DetectOptions) ([]M
 	}
 	wg.Wait()
 
-	var matches []MatchResult
-	for i, outcome := range outcomes {
-		if outcome.empty {
-			continue
-		}
-		if outcome.err != nil {
-			logrus.WithError(outcome.err).WithField("card_index", i).Warn("skip card: tesseract failed")
-			continue
-		}
-		if outcome.result.Band == ConfidenceUnmatched {
-			continue
-		}
-		matches = append(matches, outcome.result)
+	matches, err := keptMatches(outcomes)
+	if err != nil {
+		return nil, err
 	}
 	deduped := dedupeByAnchor(matches)
 	logrus.WithFields(logrus.Fields{

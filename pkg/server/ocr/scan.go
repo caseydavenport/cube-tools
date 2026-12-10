@@ -251,6 +251,11 @@ func resultToBox(photo string, index int, result ocrpkg.MatchResult) Box {
 // lock as the client autosave and re-checks that the photo is still empty, so a
 // player the operator opened and started correcting mid-scan is never clobbered.
 func writeScannedBoxes(draft drafts.Draft, photo scanPhoto, boxes []Box) {
+	// A photo with no boxes reads the same as one never scanned, so there's
+	// nothing to save, and saving it would mark the player as started.
+	if len(boxes) == 0 {
+		return
+	}
 	sessionSaveMu.Lock()
 	defer sessionSaveMu.Unlock()
 

@@ -67,11 +67,22 @@ func playerStatus(work *PlayerWork, hasDeck bool) string {
 	if hasDeck || (work != nil && work.Status == playerConfirmed) {
 		return statusDone
 	}
-	if work != nil && (len(work.Boxes) > 0 || len(work.DeckBoxes) > 0 ||
+	if work != nil && (hasBoxes(work.Boxes) || hasBoxes(work.DeckBoxes) ||
 		len(work.PoolCards) > 0 || len(work.MainboardCards) > 0 || len(work.Basics) > 0) {
 		return statusInProgress
 	}
 	return statusUnstarted
+}
+
+// hasBoxes reports whether any photo holds a box. A photo listed with no boxes
+// has no work on it, and older sessions can hold such entries.
+func hasBoxes(boxesByPhoto map[string][]Box) bool {
+	for _, boxes := range boxesByPhoto {
+		if len(boxes) > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // summarizeDraft counts a draft's players by state for the draft list. The
