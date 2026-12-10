@@ -42,6 +42,34 @@ function measureLabel(value) {
   return TREND_MEASURES[0].label
 }
 
+// TYPE_DESCRIPTIONS say which rows each color type shows.
+const TYPE_DESCRIPTIONS = {
+  Any: "Showing every color group.",
+  Mono: "Showing single colors.",
+  Dual: "Showing color pairs.",
+  Trio: "Showing three-color groups.",
+}
+
+// MODE_DESCRIPTIONS say which decks count toward a row under each color mode.
+const MODE_DESCRIPTIONS = {
+  inclusive: "Any deck that includes a row's colors counts toward it, so a WU deck counts toward W, U and WU.",
+  exact: "Only decks whose colors match a row's colors exactly count toward it.",
+  primary: "Each deck counts toward its primary pair only: a two-color deck's own colors, or the two colors a bigger deck leans on most. Mono-color decks aren't counted.",
+}
+
+// colorControlsDescription explains, in a sentence or two, what the chosen
+// color type and color mode put in each row.
+function colorControlsDescription(colorType, colorMode) {
+  const shown = TYPE_DESCRIPTIONS[colorType] || TYPE_DESCRIPTIONS.Any
+
+  // Primary pair mode only ever makes two-color rows, so say so rather than
+  // describing rows that will be empty.
+  if (colorMode === "primary" && (colorType === "Mono" || colorType === "Trio")) {
+    return `${shown} Primary pair mode counts decks only toward two-color pairs, so it has nothing to show here.`
+  }
+  return `${shown} ${MODE_DESCRIPTIONS[colorMode] || ""}`.trim()
+}
+
 // COLOR_TABS are the Colors page's tabs. The last four are built from match
 // results, so cubes without them don't offer them.
 const COLOR_TABS = [
@@ -74,6 +102,9 @@ export function ColorWidget(input) {
   let controls = (
     <div className="controls-panel">
       <TableHeader {...input} />
+      <p className="stats-muted-small colors-controls-description">
+        {colorControlsDescription(input.colorTypeSelection, input.colorMode)}
+      </p>
     </div>
   )
   if (shown === "played") {

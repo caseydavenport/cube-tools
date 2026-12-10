@@ -462,6 +462,11 @@
   color: var(--se-muted);
 }
 
+/* The Colors page's sentence on what the color type and mode put in each row. */
+.colors-controls-description {
+  margin: 0.75rem 0 0;
+}
+
 /* A table cell that takes only the width its content needs, on one line. */
 .stats-narrow-cell {
   width: 1%;
