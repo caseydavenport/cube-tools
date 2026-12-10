@@ -171,10 +171,10 @@ export function ColorStatsTable(input) {
   );
 }
 
-const MIRRORS_TIP = "Dropped leaves out games where both decks count toward the same color group. " +
-  "Those games always add one win and one loss, so they pull every group toward 50%. " +
-  "Dropping them shows the size of the gap players feel, but it isn't stronger evidence: " +
-  "the error bars widen to match."
+const MIRRORS_TIP = "Dropped leaves out a game from a color group's record when both decks count toward that group; " +
+  "the game still counts for the colors they don't share. " +
+  "A mirror always adds one win and one loss, so it pulls a group toward 50%, and groups that meet themselves " +
+  "often are pulled harder. Dropping mirrors shows each group against opponents outside it."
 
 // MirrorsSwitch chooses whether color win rates count mirror matches. It
 // shows only for cubes with match results, since nothing else changes.
