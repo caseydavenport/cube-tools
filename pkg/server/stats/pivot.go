@@ -370,6 +370,10 @@ func deckKeyer(dim PivotDimension, draftBucket map[int]string, cubeCards map[str
 	}
 	if isCompositionDim(dim.Dim) {
 		return func(d *storage.Deck) []string {
+			// A deck recorded without a list would land in a bogus zero bucket.
+			if !hasDecklist(d) {
+				return nil
+			}
 			return []string{compBucketLabel(dim.Dim, composition(d, cubeCards).value(dim.Dim))}
 		}
 	}
@@ -399,7 +403,7 @@ func opponentKeyer(dim PivotDimension, cubeCards map[string]types.Card) func(*st
 		return func(opp *storage.Deck) []string { return []string{opp.GetPlayGroup()} }
 	case isCompositionDim(base):
 		return func(opp *storage.Deck) []string {
-			if len(opp.Mainboard) == 0 {
+			if !hasDecklist(opp) {
 				return nil
 			}
 			return []string{compBucketLabel(base, composition(opp, cubeCards).value(base))}
@@ -610,6 +614,11 @@ func predicatePasses(d *storage.Deck, p PivotPredicate, cubeCards map[string]typ
 	want, err := strconv.ParseFloat(p.Value, 64)
 	if err != nil {
 		return true
+	}
+
+	// A deck without a list has unknown counts, not zero, so it fails every composition test.
+	if !hasDecklist(d) {
+		return false
 	}
 	return compareNumber(composition(d, cubeCards).value(p.Dim), p.Op, want)
 }

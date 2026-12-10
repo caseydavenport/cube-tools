@@ -190,6 +190,27 @@ func TestPivot_CompositionPredicate(t *testing.T) {
 	assert.Equal(t, 1, blackRow.Cells[""].Decks, "only the removal-heavy deck counts")
 }
 
+// A deck recorded without a list has unknown counts: it gets no composition row
+// and fails composition predicates, while a listed deck with the same zero count
+// still lands in the bucket and passes.
+func TestPivot_CompositionSkipsDecksWithoutList(t *testing.T) {
+	vanilla := types.Card{Name: "Bear", Colors: []string{"G"}, Types: []string{"Creature"}, OracleText: "A bear."}
+	listed := makePivotDeck("Freddie", 1, "2025-01-01", []string{"G"}, "aggro", []types.Card{vanilla, vanilla}, []types.Game{{Opponent: "Ozzy", Winner: "Freddie"}})
+	unlisted := makePivotDeck("Ozzy", 1, "2025-01-01", []string{"B"}, "control", nil, []types.Game{{Opponent: "Freddie", Winner: "Freddie"}})
+	decks := []*storage.Deck{listed, unlisted}
+
+	byRemoval := computePivot(decks, decks, &PivotRequest{GroupBy: dim("removal", 0, "")}, nil, nil)
+	require.Len(t, byRemoval.Rows, 1, "only the listed deck gets a removal bucket")
+	assert.Equal(t, 1, byRemoval.Rows[0].Cells[""].Decks)
+
+	filtered := computePivot(decks, decks, &PivotRequest{
+		GroupBy:    dim("archetype", 0, ""),
+		Predicates: []PivotPredicate{{Dim: "removal", Op: "lte", Value: "0"}},
+	}, nil, nil)
+	require.NotNil(t, rowByKey(filtered, "aggro"), "the listed zero-removal deck passes")
+	assert.Nil(t, rowByKey(filtered, "control"), "the unlisted deck fails")
+}
+
 // Grouping by time yields one row per bucket, labeled by the bucket's start date.
 func TestPivot_TimeGrouping(t *testing.T) {
 	decks := []*storage.Deck{
