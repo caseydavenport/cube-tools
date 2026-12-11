@@ -338,3 +338,18 @@ func TestCubePopularity_SkipsCardsInTooFewDrafts(t *testing.T) {
 	assert.False(t, labeled)
 	assert.Equal(t, "popular", got[peerName(11)])
 }
+
+// TestPeerRates_EachPeerCardOnce checks that a peer the cube holds three copies
+// of adds its rate once. Its rate already covers every copy, so repeating it
+// would only give that one card more weight against the rest.
+func TestPeerRates_EachPeerCardOnce(t *testing.T) {
+	card := tendencySpell("Goblin Bombardment", "R")
+	peer := tendencySpell(peerName(0), "R")
+	cube := &types.Cube{Cards: []types.Card{card, peer, peer, peer, tendencySpell(peerName(1), "R")}}
+	rates := map[string]playRate{
+		peerName(0): {Played: 1, Taken: 10},
+		peerName(1): {Played: 5, Taken: 10},
+	}
+
+	assert.Equal(t, []float64{10, 50}, peerRates(card, cube, rates))
+}

@@ -217,14 +217,17 @@ func recordsChoices(d *storage.Deck) bool {
 }
 
 // peerRates lists the rates of the cube cards in card's color bucket, other
-// than card, that were taken in at least minPopularityTaken drafts.
+// than card, that were taken in at least minPopularityTaken drafts. A peer the
+// cube holds several copies of counts once, since its rate covers every copy.
 func peerRates(card types.Card, cube *types.Cube, rates map[string]playRate) []float64 {
 	bucket := colorBucket(card)
 	var out []float64
+	seen := map[string]bool{}
 	for _, c := range cube.Cards {
-		if c.Name == card.Name || colorBucket(c) != bucket {
+		if c.Name == card.Name || colorBucket(c) != bucket || seen[c.Name] {
 			continue
 		}
+		seen[c.Name] = true
 		rate, ok := rates[c.Name]
 		if ok && rate.Taken >= minPopularityTaken {
 			out = append(out, rate.percent())
