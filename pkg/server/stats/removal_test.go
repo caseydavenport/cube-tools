@@ -428,3 +428,42 @@ func TestRemovalCountsCopiesOnlyInRawCoverage(t *testing.T) {
 	assert.Equal(t, 50.0, shock.PctPlayed)
 	assert.Len(t, resp.Creatures, 2, "one hard-to-remove row per creature")
 }
+
+// twoShocksCube serves a cube holding two copies of Shock and a Grizzly Bears.
+type twoShocksCube struct{}
+
+func (twoShocksCube) Current(string) (*types.Cube, error) {
+	shock := spotRemoval("Shock", "Shock deals 2 damage to any target.", tagBurnCreature)
+	shock.Colors = []string{"R"}
+	return &types.Cube{Cards: []types.Card{
+		shock,
+		shock,
+		{Name: "Grizzly Bears", Types: []string{"Creature"}, Power: "2", Toughness: "2", CMC: 2},
+	}}, nil
+}
+
+func (c twoShocksCube) Refresh(cube string) (*types.Cube, error) {
+	return c.Current(cube)
+}
+
+// TestRemovalListsEachCardOnceButCountsCopiesAsAnswers checks that two copies
+// of Shock make one row and one removal card, while the hard-to-remove and
+// per-color tables still count both copies, since each is another answer.
+func TestRemovalListsEachCardOnceButCountsCopiesAsAnswers(t *testing.T) {
+	rec := serve(t, RemovalHandler(memory.NewStore(func(*memory.Backend) {}), twoShocksCube{}), http.MethodGet, "/api/testcube/stats/removal", "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var resp RemovalResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+
+	require.Len(t, resp.Cards, 1, "one row for both copies of Shock")
+	assert.Equal(t, 1, resp.RemovalCards)
+
+	bears := findHardToRemoveRow(t, resp.Creatures, "Grizzly Bears")
+	assert.Equal(t, 2, bears.Answers[""])
+	assert.Equal(t, 2, bears.Answers["R"])
+	for _, row := range resp.ByColor {
+		if row.Color == "R" {
+			assert.Equal(t, 2, row.Cards)
+		}
+	}
+}

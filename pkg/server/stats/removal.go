@@ -663,15 +663,22 @@ func reminderTextStripped(s string) string {
 	return reReminder.ReplaceAllString(s, "")
 }
 
-// cubeSpotRemoval builds the cube's spot removal: one spotCard per card, the
-// table rows (one per mode for multi-mode cards), and how many removal cards
-// weren't spot removal. numPlaysByCard and totalWeight weight coverage by play;
-// nil and 0 leave the play-weighted numbers at zero.
+// cubeSpotRemoval builds the cube's spot removal: one spotCard per distinct
+// card with its copy count, the table rows (one per mode for multi-mode
+// cards), and how many distinct removal cards weren't spot removal.
+// numPlaysByCard and totalWeight weight coverage by play; nil and 0 leave the
+// play-weighted numbers at zero.
 func cubeSpotRemoval(cube *types.Cube, creatures []removalTarget, numPlaysByCard map[string]int, totalWeight int) ([]spotCard, []RemovalCard, int) {
 	var spot []spotCard
 	var rows []RemovalCard
 	excluded := 0
+	numCopies := map[string]int{}
 	for _, c := range cube.Cards {
+		// Score each card once; later copies only add to its count.
+		numCopies[c.Name]++
+		if numCopies[c.Name] > 1 {
+			continue
+		}
 		card, ok := spotRemovalCard(c, creatures, numPlaysByCard, totalWeight)
 		if !ok {
 			if c.IsRemoval() {
@@ -681,6 +688,9 @@ func cubeSpotRemoval(cube *types.Cube, creatures []removalTarget, numPlaysByCard
 		}
 		spot = append(spot, card)
 		rows = append(rows, card.rows...)
+	}
+	for i := range spot {
+		spot[i].copies = numCopies[spot[i].name]
 	}
 	return spot, rows, excluded
 }

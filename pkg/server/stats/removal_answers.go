@@ -20,10 +20,19 @@ type spotCard struct {
 	colors []string
 	modes  []RemovalProfile
 	rows   []RemovalCard
+
+	// copies is how many of the card the cube holds. Zero means one.
+	copies int
+}
+
+// numCopies is how many of the card the cube holds, at least one. Each copy is
+// another answer a deck might draw.
+func (c spotCard) numCopies() int {
+	return max(c.copies, 1)
 }
 
 // HardToRemoveRow is one cube creature and how many spot-removal cards can
-// kill it. Answers[""] counts every such card; Answers["W"] and the other
+// kill it, counting each copy in the cube. Answers[""] counts every such card; Answers["W"] and the other
 // colors count only cards a deck of that color could play: that color's
 // removal plus colorless removal.
 type HardToRemoveRow struct {
@@ -66,10 +75,10 @@ func hardToRemove(cards []spotCard, creatures []removalTarget) []HardToRemoveRow
 			if !card.kills(creature) {
 				continue
 			}
-			numAnswers[""]++
+			numAnswers[""] += card.numCopies()
 			for _, color := range manaColors {
 				if card.playableIn(color) {
-					numAnswers[color]++
+					numAnswers[color] += card.numCopies()
 				}
 			}
 		}
@@ -116,9 +125,14 @@ func removalByColor(cards []spotCard) []RemovalColorRow {
 			if !card.inColorRow(color) {
 				continue
 			}
-			row.Cards++
+
+			// Each copy counts, in the card count and in the medians.
+			row.Cards += card.numCopies()
 			bestCube, bestPlayed, ok := card.bestCoverage()
-			if ok {
+			if !ok {
+				continue
+			}
+			for range card.numCopies() {
 				cube = append(cube, bestCube)
 				played = append(played, bestPlayed)
 			}
