@@ -1,10 +1,13 @@
 package commands
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
@@ -46,6 +49,14 @@ func parseDraftLog(draftLog string, draft drafts.Draft) error {
 		return err
 	}
 
+	// Anonymous seats have no player to match an existing deck by, so a rerun
+	// would add every deck again.
+	if anon {
+		if err := checkAnonymousRerun(draft); err != nil {
+			return fmt.Errorf("not writing anonymous decks: %w", err)
+		}
+	}
+
 	decks, err := decksFromDraftLog(log, draft.Date)
 	if err != nil {
 		return fmt.Errorf("match draft log users to players: %w", err)
@@ -71,13 +82,14 @@ func loadDraftLog(file string) (*types.DraftLog, error) {
 	return &draftLog, nil
 }
 
-// decksFromDraftLog builds a deck per user in the log. Each username goes
-// through the nickname table and then the player list, unless --anonymous is
-// set; an unknown username fails before any deck is built.
+// decksFromDraftLog builds a deck per user in the log, in user name order.
+// Each username goes through the nickname table and then the player list,
+// unless --anonymous is set; an unknown username fails before any deck is
+// built.
 func decksFromDraftLog(log *types.DraftLog, date string) ([]types.Deck, error) {
 	decks := []types.Deck{}
 	userByPlayer := map[int]string{}
-	for _, user := range log.Users {
+	for _, user := range usersByName(log) {
 		deck := types.Deck{
 			Date: date,
 		}
@@ -92,15 +104,36 @@ func decksFromDraftLog(log *types.DraftLog, date string) ([]types.Deck, error) {
 			userByPlayer[id] = user.UserName
 			deck.PlayerID = id
 		}
-		for _, id := range user.Decklist.Main {
-			oracleData := types.GetOracleData(log.Card(id).Name)
-			deck.Mainboard = append(deck.Mainboard, types.FromOracle(oracleData))
-		}
-		for _, id := range user.Decklist.Side {
-			oracleData := types.GetOracleData(log.Card(id).Name)
-			deck.Sideboard = append(deck.Sideboard, types.FromOracle(oracleData))
-		}
+		deck.Mainboard = namedCards(log, user.Decklist.Main)
+		deck.Sideboard = namedCards(log, user.Decklist.Side)
 		decks = append(decks, deck)
 	}
 	return decks, nil
+}
+
+// usersByName returns the log's users sorted by user name, then user ID. Deck
+// ids follow this order, so it has to be the same on every run.
+func usersByName(log *types.DraftLog) []types.User {
+	users := slices.Collect(maps.Values(log.Users))
+	slices.SortFunc(users, func(a, b types.User) int {
+		return cmp.Or(cmp.Compare(a.UserName, b.UserName), cmp.Compare(a.UserID, b.UserID))
+	})
+	return users
+}
+
+// namedCards returns the card for each of the log's card IDs. A card the log
+// has no name for, or that the oracle data doesn't know, is logged and left
+// out rather than added with a blank name.
+func namedCards(log *types.DraftLog, cardIDs []string) []types.Card {
+	var cards []types.Card
+	for _, id := range cardIDs {
+		name := log.Card(id).Name
+		oracleData := types.GetOracleData(name)
+		if oracleData.Name == "" {
+			logrus.WithFields(logrus.Fields{"card_id": id, "name": name}).Error("Failed to find oracle data for draft log card")
+			continue
+		}
+		cards = append(cards, types.FromOracle(oracleData))
+	}
+	return cards
 }
