@@ -1,10 +1,8 @@
 import { useState, useMemo, useEffect } from 'react';
 import { LoadCube, LoadDecks, LoadArchetypeData, LoadDrafts } from "../utils/Fetch.js";
 import { useCube } from "../contexts/CubeContext.js";
-import { DeckBuckets } from "../utils/Buckets.js";
 import { AggregatedPickInfo } from "../utils/DraftLog.js";
 import { draftLabel } from "../utils/DraftInfo.js";
-import { BuildGraphData } from "../stats/deckstats/graphData.js";
 import { CheckboxesToColors } from "../utils/Utils.js";
 import { fetchJson } from "../utils/fetchJson.js";
 import { fromCallback } from "../stats/loading.js";
@@ -17,15 +15,13 @@ import { NO_DECK_CHARTS, toDeckCharts } from "../stats/deckstats/deckChartsData.
 import { DEFAULT_CARD_X_AXIS, DEFAULT_CARD_Y_AXIS, DEFAULT_DECK_X_AXIS, DEFAULT_DECK_Y_AXIS } from "../stats/scatterAxes.js";
 
 export function useStatsFilters() {
-  const [bucketSize, setBucketSize] = useState(5);
   const [minDraftSize, setMinDraftSize] = useState(0);
   const [manaValue, setManaValue] = useState(-1);
-  const [selectedBucket, setSelectedBucket] = useState("ALL");
   const [colorTypeSelection, setColorTypeSelection] = useState("Any");
   const [colorSortBy, setColorSortBy] = useState("build");
   const [colorMode, setColorMode] = useState("exact");
   const [colorMirrors, setColorMirrors] = useState("counted");
-  const [colorSmoothness, setColorSmoothness] = useState(6);
+  const [smoothness, setSmoothness] = useState(6);
   const [colorCheckboxes, setColorCheckboxes] = useState([false, false, false, false, false]);
   const [cardWidgetSelection, setCardWidgetSelection] = useState("Overview");
   const [minDrafts, setMinDrafts] = useState(0);
@@ -60,14 +56,12 @@ export function useStatsFilters() {
   const [display, setDisplay] = useState([true, false, false, false, false, false, false, false, false]);
 
   return {
-    bucketSize, setBucketSize,
     minDraftSize, setMinDraftSize,
     manaValue, setManaValue,
-    selectedBucket, setSelectedBucket,
     colorTypeSelection, setColorTypeSelection,
     colorSortBy, setColorSortBy,
     colorMode, setColorMode,
-    colorMirrors, setColorMirrors, colorSmoothness, setColorSmoothness,
+    colorMirrors, setColorMirrors, smoothness, setSmoothness,
     colorCheckboxes, setColorCheckboxes,
     cardWidgetSelection, setCardWidgetSelection,
     minDrafts, setMinDrafts,
@@ -120,11 +114,6 @@ function toAllData(response) {
   return new Map(Object.entries(response.all.data));
 }
 
-// toBuckets returns the time buckets of a stats-over-time answer.
-function toBuckets(response) {
-  return Array.from(response.buckets);
-}
-
 // toArchetypeMap turns one set of archetype rows from the server into a map by
 // archetype, with each row's nested objects as maps too.
 function toArchetypeMap(rows) {
@@ -142,16 +131,6 @@ function toArchetypeMap(rows) {
 // toArchetypeStats turns the archetypes answer into a map by archetype.
 function toArchetypeStats(response) {
   return toArchetypeMap(response.archetypes);
-}
-
-// toArchetypeBuckets turns a bucketed archetypes answer into a list of time
-// buckets, each with its start date and its archetype rows as a map.
-function toArchetypeBuckets(response) {
-  const buckets = [];
-  for (const bucket of response.buckets || []) {
-    buckets.push({ name: bucket.name, start: bucket.start, archetypeData: toArchetypeMap(bucket.archetypes) });
-  }
-  return buckets;
 }
 
 // toPlayerMap turns one set of player rows into a map by player, with each
@@ -187,7 +166,7 @@ export function useStatsData(filters, props, refresh, view, cardQuery) {
   const match = props.matchStr || "";
   const {
     minDraftSize, cardWidgetColorSelection, minDrafts,
-    minGames, winConfidence, bucketSize, colorMode, colorMirrors, colorSmoothness, colorTypeSelection,
+    minGames, winConfidence, colorMode, colorMirrors, smoothness, colorTypeSelection,
   } = filters;
 
   // needs reports whether this page shows a source, so its request is skipped otherwise.
@@ -229,12 +208,8 @@ export function useStatsData(filters, props, refresh, view, cardQuery) {
     start: startDate, end: endDate, size: minDraftSize, colorMode, mirrors: colorMirrors, confidence: winConfidence, match,
   }
   const colorStatsSource = useLoaded(cubeID, needs("colorStats"),
-    () => fetchJson(colorStatsUrl(cubeID, colorFilters, 0)).then(toAllData),
+    () => fetchJson(colorStatsUrl(cubeID, colorFilters)).then(toAllData),
     [colorMode, colorMirrors, winConfidence, startDate, endDate, minDraftSize, match, refresh], NO_MAP);
-
-  const colorStatsOverTimeSource = useLoaded(cubeID, needs("colorStatsOverTime"),
-    () => fetchJson(colorStatsUrl(cubeID, colorFilters, bucketSize)).then(toBuckets),
-    [colorMode, colorMirrors, winConfidence, bucketSize, startDate, endDate, minDraftSize, match, refresh], NO_LIST);
 
   const archetypeStatsSource = useLoaded(cubeID, needs("archetypeStats"),
     () => fetchJson(statsUrl(cubeID, "archetypes", {
@@ -242,12 +217,19 @@ export function useStatsData(filters, props, refresh, view, cardQuery) {
     })).then(toArchetypeStats),
     [startDate, endDate, minDraftSize, winConfidence, archetypeMatch, refresh], NO_MAP);
 
-  const archetypeStatsOverTimeSource = useLoaded(cubeID, needs("archetypeStatsOverTime"),
-    () => fetchJson(statsUrl(cubeID, "archetypes", {
-      start: startDate, end: endDate, size: minDraftSize, confidence: winConfidence,
-      bucket_size: bucketSize, sliding: true, match: archetypeMatch,
-    })).then(toArchetypeBuckets),
-    [startDate, endDate, minDraftSize, winConfidence, bucketSize, archetypeMatch, refresh], NO_LIST);
+  // Each archetype's and tag's measures draft by draft, with the server's smoothed curve.
+  const archetypeHistorySource = useLoaded(cubeID, needs("archetypeHistory"),
+    () => fetchJson(statsUrl(cubeID, "archetype-history", {
+      start: startDate, end: endDate, size: minDraftSize, smoothness, match: archetypeMatch,
+    })),
+    [startDate, endDate, minDraftSize, smoothness, archetypeMatch, refresh], null);
+
+  // How decks were built draft by draft, for the Deck stats charts over time.
+  const deckHistorySource = useLoaded(cubeID, needs("deckHistory"),
+    () => fetchJson(statsUrl(cubeID, "deck-history", {
+      start: startDate, end: endDate, size: minDraftSize, smoothness, match: archetypeMatch,
+    })),
+    [startDate, endDate, minDraftSize, smoothness, archetypeMatch, refresh], null);
 
   // The Deck Stats charts read the color checkboxes the same way the archetype stats do.
   const deckChartsSource = useLoaded(cubeID, needs("deckCharts"),
@@ -275,9 +257,9 @@ export function useStatsData(filters, props, refresh, view, cardQuery) {
   const colorHistorySource = useLoaded(cubeID, needs("colorHistory"),
     () => fetchJson(statsUrl(cubeID, "color-history", {
       start: startDate, end: endDate, size: minDraftSize, color_mode: colorMode, mirrors: colorMirrors,
-      smoothness: colorSmoothness, match,
+      smoothness, match,
     })),
-    [startDate, endDate, minDraftSize, colorMode, colorMirrors, colorSmoothness, match, refresh], null);
+    [startDate, endDate, minDraftSize, colorMode, colorMirrors, smoothness, match, refresh], null);
 
   // Win rate by number of colors played, once per card-count threshold.
   const colorsPlayedSource = useLoaded(cubeID, needs("colorsPlayed"),
@@ -297,10 +279,10 @@ export function useStatsData(filters, props, refresh, view, cardQuery) {
   const sources = {
     decks: decksSource, cube: cubeSource, drafts: draftsSource, archetypeMatchups: matchupsSource,
     cardStats: cardStatsSource,
-    colorStats: colorStatsSource, colorStatsOverTime: colorStatsOverTimeSource, colorHistory: colorHistorySource,
+    colorStats: colorStatsSource, colorHistory: colorHistorySource,
     colorMatchups: colorMatchupsSource,
     colorsPlayed: colorsPlayedSource, colorMethods: colorMethodsSource,
-    archetypeStats: archetypeStatsSource, archetypeStatsOverTime: archetypeStatsOverTimeSource,
+    archetypeStats: archetypeStatsSource, archetypeHistory: archetypeHistorySource, deckHistory: deckHistorySource,
     playerStats: playerStatsSource, deckCharts: deckChartsSource,
   };
   const failed = ALL_SOURCES.filter(name => needs(name) && sources[name].failed);
@@ -313,9 +295,9 @@ export function useStatsData(filters, props, refresh, view, cardQuery) {
   const archetypeMatchups = matchupsSource.value;
   const cardData = cardStatsSource.value;
   const colorData = colorStatsSource.value;
-  const colorDataBucketed = colorStatsOverTimeSource.value;
   const archetypeStats = archetypeStatsSource.value;
-  const archetypeBuckets = archetypeStatsOverTimeSource.value;
+  const archetypeHistoryData = archetypeHistorySource.value;
+  const deckHistoryData = deckHistorySource.value;
   const deckCharts = deckChartsSource.value;
   const playerData = playerStatsSource.value;
   const colorMatchupData = colorMatchupsSource.value;
@@ -341,18 +323,11 @@ export function useStatsData(filters, props, refresh, view, cardQuery) {
 
   const archetypeData = archetypeStats;
 
-  const deckBuckets = useMemo(() => {
-    if (filteredDecks.length === 0) return [];
-    return DeckBuckets(filteredDecks, bucketSize, false);
-  }, [filteredDecks, bucketSize]);
-
   const pickInfo = useMemo(() => AggregatedPickInfo(drafts, cube, ""), [drafts, cube]);
 
   const parsed = useMemo(() => ({
-    bucketSize, filteredDecks, archetypeData, archetypeBuckets, playerData, pickInfo, colorData, colorDataBucketed, deckBuckets,
-  }), [bucketSize, filteredDecks, archetypeData, archetypeBuckets, playerData, pickInfo, colorData, colorDataBucketed, deckBuckets]);
-
-  const graphData = useMemo(() => BuildGraphData({ filteredDecks, deckBuckets, bucketSize }), [filteredDecks, deckBuckets, bucketSize]);
+    filteredDecks, archetypeData, playerData, pickInfo, colorData,
+  }), [filteredDecks, archetypeData, playerData, pickInfo, colorData]);
 
   const draftLogs = useMemo(() => {
     let opts = [{ label: "", value: "" }];
@@ -365,8 +340,8 @@ export function useStatsData(filters, props, refresh, view, cardQuery) {
 
   return {
     decks, decksLoaded, cube, drafts, archetypeMatchups, cardData, cardSearch,
-    colorData, colorDataBucketed, colorMatchupData, colorsPlayedData, colorMethodsData, colorHistoryData,
-    parsed, graphData, draftLogs, failed, deckCharts,
+    colorData, colorMatchupData, colorsPlayedData, colorMethodsData, colorHistoryData,
+    archetypeHistoryData, deckHistoryData, parsed, draftLogs, failed, deckCharts,
   };
 }
 

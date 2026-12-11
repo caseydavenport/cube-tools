@@ -91,7 +91,7 @@ func parseSmoothness(r *http.Request) (float64, error) {
 // historyDrafts splits decks into drafts in date order, with their dates for
 // the time axis.
 func historyDrafts(allDecks []*storage.Deck) ([]decks.Bucket, []HistoryDraft) {
-	drafts := decks.DeckBuckets(allDecks, 1, true)
+	drafts := decks.DeckBuckets(allDecks, 1)
 	dates := make([]HistoryDraft, len(drafts))
 	for i, draft := range drafts {
 		dates[i] = HistoryDraft{Date: draft.Start()}

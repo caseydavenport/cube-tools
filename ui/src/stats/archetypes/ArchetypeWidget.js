@@ -9,9 +9,9 @@ import { SectionCard } from "../../components/kit/SectionCard.js"
 import { availableValue, visibleItems } from "../../utils/dataKinds.js"
 import { TabNav } from "../../components/PageSections.js"
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, Tooltip, Legend } from 'chart.js'
-import { MacroArchetypeDeltaChart, MacroArchetypesChart } from "./ArchetypeCharts.js"
+import { MacroArchetypeDeltaChart } from "./ArchetypeCharts.js"
+import { ArchetypeHistoryTab } from "./ArchetypeHistoryTab.js"
 import { WinsByMatchup } from "./WinsByMatchup.js"
-import { MicroArchetypesChart } from "./TagCharts.js"
 import { ArchetypeStatsTable } from "./ArchetypeStatsTable.js"
 import { FinishesChart } from "../finishes/FinishesChart.js"
 import { archetypeFinishRows } from "../finishes/finishesModel.js"
@@ -32,35 +32,23 @@ ChartJS.register(
 );
 
 // CHART_OPTIONS are the charts the Charts section's dropdown offers: how each
-// macro archetype's decks are built, then how archetypes and tags change over
-// time. needs lists the data each is built from, so a cube without match
-// results doesn't offer the win charts.
+// macro archetype's decks are built, how each does against the average, and
+// its matchups. needs lists the data each is built from, so a cube without
+// match results doesn't offer the win charts.
 const CHART_OPTIONS = [
   { label: ARCHETYPES_COPY.widget.chartManaCurve, value: "mana_curve" },
   { label: ARCHETYPES_COPY.widget.chartTypeMix, value: "type_mix" },
   { label: ARCHETYPES_COPY.widget.chartCloseMatches, value: "close_matches", needs: ["results"] },
   { label: ARCHETYPES_COPY.widget.chartDelta, value: "macro_delta", needs: ["results"] },
-  { label: ARCHETYPES_COPY.widget.chartBuilds, value: "macro_builds" },
-  { label: ARCHETYPES_COPY.widget.chartWins, value: "macro_wins", needs: ["results"] },
-  { label: ARCHETYPES_COPY.widget.chartPercentOfWins, value: "macro_pwin", needs: ["results"] },
-  { label: ARCHETYPES_COPY.widget.chartWinningPct, value: "macro_winning_pct", needs: ["results"] },
-  { label: ARCHETYPES_COPY.widget.chartTrophyPct, value: "macro_trophy_pct", needs: ["results"] },
-  { label: ARCHETYPES_COPY.widget.chartLastPlacePct, value: "macro_lastplace_pct", needs: ["results"] },
-  { label: ARCHETYPES_COPY.widget.chartCmc, value: "macro_cmc" },
   { label: ARCHETYPES_COPY.widget.matchupAggro, value: "matchup_aggro", needs: ["results"] },
   { label: ARCHETYPES_COPY.widget.matchupMidrange, value: "matchup_midrange", needs: ["results"] },
   { label: ARCHETYPES_COPY.widget.matchupControl, value: "matchup_control", needs: ["results"] },
-  { label: ARCHETYPES_COPY.widget.tagBuilds, value: "micro_builds" },
-  { label: ARCHETYPES_COPY.widget.tagWins, value: "micro_wins", needs: ["results"] },
-  { label: ARCHETYPES_COPY.widget.tagWinningPct, value: "micro_winning_pct", needs: ["results"] },
-  { label: ARCHETYPES_COPY.widget.tagTrophyPct, value: "micro_trophy_pct", needs: ["results"] },
-  { label: ARCHETYPES_COPY.widget.tagLastPlacePct, value: "micro_lastplace_pct", needs: ["results"] },
-  { label: ARCHETYPES_COPY.widget.tagPercentOfWins, value: "micro_pwin", needs: ["results"] },
 ]
 
 // PAGE_TABS are the Archetypes page's tabs. Finishes needs match results.
 const PAGE_TABS = [
   { id: "table", label: ARCHETYPES_COPY.widget.tabTable },
+  { id: "trend", label: ARCHETYPES_COPY.widget.tabTrend },
   { id: "finishes", label: ARCHETYPES_COPY.widget.tabFinishes, needs: ["results"] },
   { id: "charts", label: ARCHETYPES_COPY.widget.tabCharts },
 ]
@@ -76,28 +64,6 @@ function FinishesTab({ parsed }) {
   )
 }
 
-// trendChart draws one of the over-time charts for chartId: the macro
-// archetypes' or the tags' dataset per time bucket.
-function trendChart(chartId, input) {
-  const common = { parsed: input.parsed, decks: input.decks, bucketSize: input.bucketSize }
-  switch (chartId) {
-    case "macro_builds": return <MacroArchetypesChart {...common} dataset="builds" />
-    case "macro_wins": return <MacroArchetypesChart {...common} dataset="wins" />
-    case "macro_pwin": return <MacroArchetypesChart {...common} dataset="percent_of_wins" />
-    case "macro_winning_pct": return <MacroArchetypesChart {...common} dataset="winning_pct" />
-    case "macro_trophy_pct": return <MacroArchetypesChart {...common} dataset="trophy_pct" />
-    case "macro_lastplace_pct": return <MacroArchetypesChart {...common} dataset="lastplace_pct" />
-    case "macro_cmc": return <MacroArchetypesChart {...common} dataset="cmc" />
-    case "micro_builds": return <MicroArchetypesChart {...common} dataset="builds" />
-    case "micro_wins": return <MicroArchetypesChart {...common} dataset="wins" />
-    case "micro_winning_pct": return <MicroArchetypesChart {...common} dataset="winning_pct" />
-    case "micro_trophy_pct": return <MicroArchetypesChart {...common} dataset="trophy_pct" />
-    case "micro_lastplace_pct": return <MicroArchetypesChart {...common} dataset="lastplace_pct" />
-    case "micro_pwin": return <MicroArchetypesChart {...common} dataset="percent_of_wins" />
-    default: return null
-  }
-}
-
 // renderChart draws the chart chosen in the dropdown: a build-shape chart, the
 // win rate against average, a matchup chart, or an over-time chart.
 function renderChart(chartId, input) {
@@ -109,7 +75,7 @@ function renderChart(chartId, input) {
     case "matchup_aggro": return <WinsByMatchup focus="aggro" matchups={input.matchups} />
     case "matchup_midrange": return <WinsByMatchup focus="midrange" matchups={input.matchups} />
     case "matchup_control": return <WinsByMatchup focus="control" matchups={input.matchups} />
-    default: return trendChart(chartId, input)
+    default: return null
   }
 }
 
@@ -175,6 +141,16 @@ export function ArchetypeWidget(input) {
     )
   } else if (shown === "finishes") {
     content = <FinishesTab parsed={input.parsed} />
+  } else if (shown === "trend") {
+    content = (
+      <ArchetypeHistoryTab
+        history={input.history}
+        archetypeData={input.parsed.archetypeData}
+        info={input.info}
+        smoothness={input.smoothness}
+        onSmoothnessChanged={input.onSmoothnessChanged}
+      />
+    )
   }
 
   return (

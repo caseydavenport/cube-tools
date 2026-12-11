@@ -23,25 +23,10 @@ const archetypeBayesPriorGames = 90
 // the Deck Stats charts split decks by, in the order the charts show them.
 var macroArchetypes = []string{"aggro", "midrange", "control"}
 
-// ArchetypeStatsResponse is the archetypes payload: rows for all matching decks, or one set of rows per time bucket.
+// ArchetypeStatsResponse is the archetypes payload: rows for all matching decks.
 type ArchetypeStatsResponse struct {
 	TotalGames int                        `json:"total_games"`
 	Archetypes map[string]*ArchetypeStats `json:"archetypes"`
-
-	// Buckets holds one set of archetype rows per time bucket when the request
-	// sets bucket_size. The top-level fields are empty then.
-	Buckets []*ArchetypeBucket `json:"buckets,omitempty"`
-}
-
-// ArchetypeBucket is the archetype rows for one time bucket of drafts.
-type ArchetypeBucket struct {
-	Archetypes map[string]*ArchetypeStats `json:"archetypes"`
-
-	// Name labels the bucket by the dates it spans.
-	Name string `json:"name"`
-
-	// Start is the bucket's first draft date, used as the x-axis label.
-	Start string `json:"start"`
 }
 
 // ArchetypeStats is the win record and shape of one archetype label across the matching decks.
@@ -101,23 +86,7 @@ func (s *archetypeStatsHandler) ServeHTTP(rw http.ResponseWriter, r *http.Reques
 	}
 
 	z := zForConfidence(query.GetFloat(r, "confidence"))
-	resp := ArchetypeStatsResponse{}
-	bucketSize := query.GetInt(r, "bucket_size")
-	if bucketSize > 0 {
-		buckets := decks.DeckBuckets(allDecks, bucketSize, !query.GetBool(r, "sliding"))
-		for _, b := range buckets {
-			stats := archetypeStatsForDecks(b.AllDecks(), z)
-			resp.Buckets = append(resp.Buckets, &ArchetypeBucket{
-				Archetypes: stats.Archetypes,
-				Name:       b.Name(),
-				Start:      b.Start(),
-			})
-		}
-	} else {
-		resp = *archetypeStatsForDecks(allDecks, z)
-	}
-
-	writeJSON(rw, resp, "archetypes")
+	writeJSON(rw, archetypeStatsForDecks(allDecks, z), "archetypes")
 }
 
 // archetypeStatsForDecks computes one row per archetype across the given decks:

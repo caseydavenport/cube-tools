@@ -19,11 +19,6 @@ export const DECKSTATS_COPY = {
     optionRemovalManaCost: "Removal Mana Cost",
     optionAvgColorsTime: "Avg. # Colors over time",
     optionDeckScatter: "Deck Scatter Plot",
-
-    titleInteractionColor: "Interaction by color",
-    titleAvgRemoval: "Avg. removal per-deck",
-    titleAvgCounterspells: "Avg. counterspells per-deck",
-    titleRemovalManaCost: "Removal mana cost",
   },
 
   // DeckScatter.js and scatterAxes.js: the axis labels and the chart's labels.
@@ -39,39 +34,8 @@ export const DECKSTATS_COPY = {
     title: (yAxis, xAxis) => `${yAxis} vs. ${xAxis} (all drafts)`,
   },
 
-  // DeckShapeCharts.js: chart titles and legend labels.
+  // DeckShapeCharts.js: the colors pie's title.
   shapeCharts: {
-    manaValueSeries: "Average Mana Value",
-    manaValueTitle: (bucketSize) => `Deck Avg. Mana Value (bucket size = ${bucketSize} drafts)`,
-
-    plainsSeries: "Plains",
-    islandsSeries: "Islands",
-    swampsSeries: "Swamps",
-    mountainsSeries: "Mountains",
-    forestsSeries: "Forests",
-    basicsTitle: (bucketSize) => `Avg. basics per deck (bucket size = ${bucketSize} drafts)`,
-
-    sideboardSeries: "Avg. sideboard size",
-    sideboardTitle: (bucketSize) => `Sideboard size (bucket size = ${bucketSize} drafts)`,
-
-    numColorsSeries: "Avg. # colors",
-    numColorsTitle: (bucketSize) => `# Colors per-deck (bucket size = ${bucketSize} drafts)`,
-
     pieTitle: "# Colors",
-  },
-
-  // OracleTextCharts.js: legend labels and the chart title suffix.
-  oracleText: {
-    whiteSeries: "W",
-    blueSeries: "U",
-    blackSeries: "B",
-    redSeries: "R",
-    greenSeries: "G",
-    perDeckSeries: "Avg. per-deck",
-    perSideboardSeries: "Avg. per-sideboard",
-    inDeckSeries: "Avg. in-deck",
-    inSideboardSeries: "Avg. in-sideboard",
-    // The title the picker passes in, then the bucket size.
-    titleWithBucketSize: (title, bucketSize) => `${title} (bucket size = ${bucketSize} drafts)`,
   },
 }

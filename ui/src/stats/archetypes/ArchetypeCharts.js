@@ -1,14 +1,11 @@
-// The archetype charts: share and win rate over time, and change against the
-// average.
+// The archetype chart of each macro archetype's win rate against the average.
 
 import { ARCHETYPES_COPY } from "./copy.js"
 import React from 'react'
-import { MinWinningPctDecks, Pct } from "../../utils/Utils.js"
-import { bucketXScale } from "../../utils/Buckets.js"
 import { CUBE_AVG_WIN_PERCENT } from "../../utils/Colors.js"
-import { Line, Bar } from 'react-chartjs-2'
+import { Bar } from 'react-chartjs-2'
 import { chartTooltip, currentChartTheme, deltaFill, zeroLineGrid } from "../../theme/chartTheme.js"
-import { archetypeColor, macroArchetypes } from "./archetypeHelpers.js"
+import { macroArchetypes } from "./archetypeHelpers.js"
 import "../stats.css"
 
 // MacroArchetypeDeltaChart shows which macro archetypes are net positive or net
@@ -90,127 +87,4 @@ export function MacroArchetypeDeltaChart(input) {
       <Bar options={options} data={data} />
     </div>
   )
-}
-
-export function MacroArchetypesChart(input) {
-  // Use the starting date of the bucket as the label. This is just an approximation,
-  // as the bucket really includes a variable set of dates, but it allows the viewer to
-  // at least place some sense of time to the chart.
-  const labels = []
-  for (let bucket of input.parsed.archetypeBuckets) {
-    labels.push(bucket.start)
-  }
-
-  // Parse the buckets.
-  let archs = ["aggro", "midrange", "control"]
-  let datasets = new Map()
-  for (let arch of archs) {
-    datasets.set(arch, [])
-  }
-  for (let bucket of input.parsed.archetypeBuckets) {
-    let stats = bucket.archetypeData
-    for (let archetype of archs) {
-      let archetypeStats = stats.get(archetype)
-      if (archetypeStats == null) {
-        datasets.get(archetype).push(0)
-        continue
-      }
-      if (input.dataset === "wins") {
-        datasets.get(archetype).push(archetypeStats.win_percent)
-      } else if (input.dataset === "percent_of_wins") {
-        datasets.get(archetype).push(archetypeStats.percent_of_wins)
-      } else if (input.dataset === "cmc") {
-        datasets.get(archetype).push(archetypeStats.avg_cmc)
-      } else if (input.dataset === "winning_pct") {
-        // % of decks of this archetype with a 2-1 or better record. Denominator
-        // is all decks, not just decisive ones. Drop low-sample buckets so we
-        // don't draw noise.
-        let total = archetypeStats.count || 0
-        datasets.get(archetype).push(total >= MinWinningPctDecks ? Pct(archetypeStats.winning, total) : null)
-      } else if (input.dataset === "trophy_pct") {
-        // % of decks of this archetype that won a trophy. Use count (all
-        // decks of this archetype) rather than winning + losing, which
-        // excludes 2-2 / 1-1 results entirely.
-        let total = archetypeStats.count || 0
-        datasets.get(archetype).push(total > 0 ? Math.round(100 * archetypeStats.trophies / total) : 0)
-      } else if (input.dataset === "lastplace_pct") {
-        let total = archetypeStats.count || 0
-        datasets.get(archetype).push(total > 0 ? Math.round(100 * archetypeStats.last_place / total) : 0)
-      } else {
-        datasets.get(archetype).push(archetypeStats.build_percent)
-      }
-    }
-  }
-
-  let chartDataset = [
-      {
-        label: ARCHETYPES_COPY.charts.aggro,
-        data: datasets.get("aggro"),
-        borderColor: archetypeColor("aggro"),
-        backgroundColor: archetypeColor("aggro"),
-      },
-      {
-        label: ARCHETYPES_COPY.charts.midrange,
-        data: datasets.get("midrange"),
-        borderColor: archetypeColor("midrange"),
-        backgroundColor: archetypeColor("midrange"),
-      },
-      {
-        label: ARCHETYPES_COPY.charts.control,
-        data: datasets.get("control"),
-        borderColor: archetypeColor("control"),
-        backgroundColor: archetypeColor("control"),
-      },
-  ]
-
-  let title = ARCHETYPES_COPY.charts.buildRateTitle({ bucketSize: input.bucketSize })
-  switch (input.dataset) {
-    case "wins":
-      title = ARCHETYPES_COPY.charts.winRateTitle({ bucketSize: input.bucketSize })
-      break;
-    case "cmc":
-      title = ARCHETYPES_COPY.charts.avgManaValueTitle({ bucketSize: input.bucketSize })
-      break
-    case "percent_of_wins":
-      title = ARCHETYPES_COPY.charts.percentOfAllWinsTitle({ bucketSize: input.bucketSize })
-      break
-    case "winning_pct":
-      title = ARCHETYPES_COPY.charts.winningPctTitle({ bucketSize: input.bucketSize })
-      break
-    case "trophy_pct":
-      title = ARCHETYPES_COPY.charts.trophyPctTitle({ bucketSize: input.bucketSize })
-      break
-    case "lastplace_pct":
-      title = ARCHETYPES_COPY.charts.lastPlacePctTitle({ bucketSize: input.bucketSize })
-      break
-  }
-
-  const options = {
-    responsive: true,
-    maintainAspectRatio: false,
-    scales: {x: bucketXScale, y: {min: 0}},
-    plugins: {
-      title: {
-        display: true,
-        text: title,
-        font: {
-          size: "16pt",
-        },
-      },
-      legend: {
-        labels: {
-          font: {
-            size: "16pt",
-          },
-        },
-      },
-    },
-  };
-
-  const data = {labels, datasets: chartDataset};
-  return (
-    <div className="stats-widget-chart">
-      <Line height={"300px"} width={"300px"} options={options} data={data} />
-    </div>
-  );
 }

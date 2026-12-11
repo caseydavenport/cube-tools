@@ -79,6 +79,7 @@ func archetypeHistory(allDecks []*storage.Deck, smoothness float64) *ArchetypeHi
 	builder := newHistoryBuilder(len(drafts))
 	for i, draft := range drafts {
 		draftDecks := float64(len(draft.AllDecks()))
+		finishes := playedThreeRounds(draft.AllDecks())
 		for group := range groups {
 			row, ok := draftRows[i][group]
 
@@ -92,8 +93,13 @@ func archetypeHistory(allDecks []*storage.Deck, smoothness float64) *ArchetypeHi
 			builder.add(group+"/win", i, float64(row.Wins)+float64(row.Draws)/2, float64(row.Wins+row.Losses+row.Draws))
 			builder.add(group+"/build", i, count, draftDecks)
 			builder.add(group+"/winning", i, float64(row.Winning), count)
-			builder.add(group+"/trophy", i, float64(row.Trophies), count)
-			builder.add(group+"/last_place", i, float64(row.LastPlace), count)
+
+			// A 3-0 or 0-3 finish takes three rounds, so drafts with fewer
+			// don't count toward those rates at all.
+			if finishes {
+				builder.add(group+"/trophy", i, float64(row.Trophies), count)
+				builder.add(group+"/last_place", i, float64(row.LastPlace), count)
+			}
 
 			// The row holds the average, so multiplying back gives the sum.
 			builder.add(group+"/mana_value", i, row.AvgCMC*float64(row.numCMCDecks), float64(row.numCMCDecks))
@@ -108,4 +114,16 @@ func archetypeHistory(allDecks []*storage.Deck, smoothness float64) *ArchetypeHi
 		}
 	}
 	return resp
+}
+
+// playedThreeRounds reports whether any deck in the draft played three
+// matches, the fewest a trophy or last place needs. Two-player drafts, short
+// pods and drafts recorded only as game tallies don't.
+func playedThreeRounds(draftDecks []*storage.Deck) bool {
+	for _, d := range draftDecks {
+		if d.MatchWins()+d.MatchLosses()+d.MatchDraws() >= 3 {
+			return true
+		}
+	}
+	return false
 }

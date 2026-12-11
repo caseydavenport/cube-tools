@@ -1,7 +1,7 @@
 // The Colors stats table: its columns, how each cell draws, and how rows sort.
 
 import React from 'react'
-import { ChoiceHeader, DropdownHeader } from "../../components/Dropdown.js"
+import { ChoiceHeader } from "../../components/Dropdown.js"
 import { HoverInfo } from "../../components/kit/HoverInfo.js"
 import { WinRateCell } from "../../components/kit/WinRateCell.js"
 import { TrophyCell } from "../TrophyCell.js"
@@ -137,17 +137,6 @@ export function ColorStatsTable(input) {
   // Also, convert from a map to a list at this point so that we can
   // sort by win percentage.
   let colorData = Array.from(input.colorData.values())
-  let buckets = input.parsed.colorDataBucketed
-  if (input.parsed.colorDataBucketed.length > 0 && input.selectedBucket != "ALL") {
-    for (let bucket of buckets) {
-      if (bucket.name === input.selectedBucket) {
-        // UI has selected a particualr bucket to investigate, so pull the data from that bucket only.
-        let data = new Map(Object.entries(bucket.data))
-        colorData = Array.from(data.values())
-        break;
-      }
-    }
-  }
 
   // Determine which rates to show, filtering out those which do not match the selected
   // color mode dropdown.
@@ -224,26 +213,9 @@ export function MirrorsSwitch({ info, value, onChange }) {
   )
 }
 
-// TableHeader holds the stats table's controls: mono, pairs, or trios; which
-// time bucket to look at; how a deck's colors are counted; and whether win
-// rates count mirror matches.
+// TableHeader holds the stats table's controls: mono, pairs, or trios; how a
+// deck's colors are counted; and whether win rates count mirror matches.
 export function TableHeader(input) {
-  // Build selected bucket dropdown.
-  let bucketNames = new Array();
-  bucketNames.push({
-    label: COLORS_COPY.statsTable.allBuckets,
-    // copy-ok: the value Stats.js and the table compare selectedBucket against
-    value: "ALL",
-  });
-  for (let bucket of input.parsed.colorDataBucketed) {
-    bucketNames.push(
-      {
-        label: bucket.name,
-        value: bucket.name,
-      },
-    );
-  }
-
   return (
     <div className="colors-controls-row">
       <Group gap="xl" wrap="wrap">
@@ -252,13 +224,6 @@ export function TableHeader(input) {
           options={input.ddOpts}
           value={input.colorTypeSelection}
           onChange={input.onSelected}
-        />
-
-        <DropdownHeader
-          label={COLORS_COPY.statsTable.bucketLabel}
-          options={bucketNames}
-          value={input.selectedBucket}
-          onChange={input.onBucketSelected}
         />
 
         <ChoiceHeader

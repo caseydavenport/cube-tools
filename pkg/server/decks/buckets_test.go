@@ -19,30 +19,6 @@ func makeDeck(player string, draftID int, date string, games []types.Game) *stor
 	return d
 }
 
-func draftOn(id int, date string) *Draft {
-	return &Draft{Info: storage.DraftInfo{ID: id, Date: date}}
-}
-
-func TestBucketName_Empty(t *testing.T) {
-	b := Bucket{}
-	assert.Equal(t, "Empty Bucket", b.Name())
-}
-
-func TestBucketNameUsesDates(t *testing.T) {
-	single := Bucket{Drafts: []*Draft{draftOn(4, "2024-01-01")}}
-	assert.Equal(t, "2024-01-01", single.Name())
-
-	sameDay := Bucket{Drafts: []*Draft{draftOn(4, "2024-01-01"), draftOn(5, "2024-01-01")}}
-	assert.Equal(t, "2024-01-01", sameDay.Name())
-
-	span := Bucket{Drafts: []*Draft{
-		draftOn(1, "2024-01-01"),
-		draftOn(2, "2024-02-01"),
-		draftOn(3, "2024-03-01"),
-	}}
-	assert.Equal(t, "2024-01-01 – 2024-03-01", span.Name())
-}
-
 func TestBucketsOrderNumericIDs(t *testing.T) {
 	// Same-date drafts order by numeric ID (9 before 10, not as strings),
 	// and date comes before ID.
@@ -52,14 +28,11 @@ func TestBucketsOrderNumericIDs(t *testing.T) {
 		makeDeck("Freddie", 9, "2024-01-01", nil),
 		makeDeck("Ozzy", 1, "2024-03-01", nil),
 	}
-	for _, discrete := range []bool{true, false} {
-		buckets := DeckBuckets(decks, 1, discrete)
-		var ids []int
-		for _, b := range buckets {
-			ids = append(ids, b.Drafts[0].Info.ID)
-		}
-		assert.Equal(t, []int{9, 10, 2, 1}, ids, "discrete=%v", discrete)
+	var ids []int
+	for _, b := range DeckBuckets(decks, 1) {
+		ids = append(ids, b.Drafts[0].Info.ID)
 	}
+	assert.Equal(t, []int{9, 10, 2, 1}, ids)
 }
 
 func TestBucketAllDecks(t *testing.T) {
@@ -76,24 +49,7 @@ func TestBucketAllDecks(t *testing.T) {
 	assert.Equal(t, 3, len(all))
 }
 
-func TestBucketTotalGames(t *testing.T) {
-	// Each game between Freddie and Ozzy is recorded on both decks. Counting
-	// each game once across the bucket means summing GameWins, since each
-	// game has at most one winner.
-	d1 := makeDeck("Freddie", 1, "2024-01-01", nil)
-	d1.Matches = []types.Match{{Opponent: "Ozzy", Wins: 1, Losses: 1}}
-	d2 := makeDeck("Ozzy", 1, "2024-01-01", nil)
-	d2.Matches = []types.Match{{Opponent: "Freddie", Wins: 1, Losses: 1}}
-
-	b := Bucket{Drafts: []*Draft{
-		{Decks: []*storage.Deck{d1, d2}},
-	}}
-
-	// Freddie won 1 game, Ozzy won 1 game → 2 distinct games.
-	assert.Equal(t, 2, b.TotalGames())
-}
-
-func TestDeckBucketsDiscrete_Basic(t *testing.T) {
+func TestDeckBuckets_Basic(t *testing.T) {
 	// 4 drafts, bucket size 2 → 2 buckets
 	decks := []*storage.Deck{
 		makeDeck("Freddie", 1, "2024-01-01", nil),
@@ -106,7 +62,7 @@ func TestDeckBucketsDiscrete_Basic(t *testing.T) {
 		makeDeck("Ozzy", 4, "2024-04-01", nil),
 	}
 
-	buckets := DeckBuckets(decks, 2, true)
+	buckets := DeckBuckets(decks, 2)
 	assert.Equal(t, 2, len(buckets))
 
 	// First bucket should be the earlier drafts (chronological order)
@@ -116,7 +72,7 @@ func TestDeckBucketsDiscrete_Basic(t *testing.T) {
 	assert.Equal(t, "2024-04-01", buckets[1].Drafts[len(buckets[1].Drafts)-1].Info.Date)
 }
 
-func TestDeckBucketsDiscrete_Remainder(t *testing.T) {
+func TestDeckBuckets_Remainder(t *testing.T) {
 	// 3 drafts, bucket size 2 → 1 bucket (remainder of 1 draft is dropped)
 	decks := []*storage.Deck{
 		makeDeck("Freddie", 1, "2024-01-01", nil),
@@ -124,7 +80,7 @@ func TestDeckBucketsDiscrete_Remainder(t *testing.T) {
 		makeDeck("Freddie", 3, "2024-03-01", nil),
 	}
 
-	buckets := DeckBuckets(decks, 2, true)
+	buckets := DeckBuckets(decks, 2)
 	assert.Equal(t, 1, len(buckets))
 
 	// The bucket includes the last 2 drafts (working backwards)
@@ -132,74 +88,24 @@ func TestDeckBucketsDiscrete_Remainder(t *testing.T) {
 	assert.Equal(t, 2, buckets[0].Drafts[0].Info.ID, "the oldest draft is the one dropped")
 }
 
-func TestDeckBucketsDiscrete_BucketSizeLargerThanDrafts(t *testing.T) {
+func TestDeckBuckets_BucketSizeLargerThanDrafts(t *testing.T) {
 	decks := []*storage.Deck{
 		makeDeck("Freddie", 1, "2024-01-01", nil),
 		makeDeck("Freddie", 2, "2024-02-01", nil),
 	}
 
-	buckets := DeckBuckets(decks, 10, true)
+	buckets := DeckBuckets(decks, 10)
 	assert.Equal(t, 1, len(buckets))
 }
 
-func TestDeckBucketsDiscrete_BucketSizeLargerThanDecks(t *testing.T) {
+func TestDeckBuckets_BucketSizeLargerThanDecks(t *testing.T) {
 	decks := []*storage.Deck{
 		makeDeck("Freddie", 1, "2024-01-01", nil),
 	}
 
-	buckets := DeckBuckets(decks, 10, true)
+	buckets := DeckBuckets(decks, 10)
 	assert.Equal(t, 1, len(buckets))
 	assert.Equal(t, 1, len(buckets[0].AllDecks()))
-}
-
-func TestDeckBucketsSliding_Basic(t *testing.T) {
-	// 4 drafts, window size 2 → 3 sliding windows
-	decks := []*storage.Deck{
-		makeDeck("Freddie", 1, "2024-01-01", nil),
-		makeDeck("Freddie", 2, "2024-02-01", nil),
-		makeDeck("Freddie", 3, "2024-03-01", nil),
-		makeDeck("Freddie", 4, "2024-04-01", nil),
-	}
-
-	buckets := DeckBuckets(decks, 2, false)
-	assert.Equal(t, 3, len(buckets))
-
-	// First window: draft 1 + 2
-	assert.Equal(t, "2024-01-01", buckets[0].Drafts[0].Info.Date)
-	assert.Equal(t, "2024-02-01", buckets[0].Drafts[1].Info.Date)
-
-	// Last window: draft 3 + 4
-	assert.Equal(t, "2024-03-01", buckets[2].Drafts[0].Info.Date)
-	assert.Equal(t, "2024-04-01", buckets[2].Drafts[1].Info.Date)
-}
-
-func TestDeckBucketsSliding_WindowLargerThanDrafts(t *testing.T) {
-	decks := []*storage.Deck{
-		makeDeck("Freddie", 1, "2024-01-01", nil),
-		makeDeck("Freddie", 2, "2024-02-01", nil),
-	}
-
-	buckets := DeckBuckets(decks, 5, false)
-	assert.Equal(t, 1, len(buckets))
-}
-
-func TestDeckBucketsSliding_GroupsMultipleDecksPerDraft(t *testing.T) {
-	// 2 drafts, each with 2 players
-	decks := []*storage.Deck{
-		makeDeck("Freddie", 1, "2024-01-01", nil),
-		makeDeck("Ozzy", 1, "2024-01-01", nil),
-		makeDeck("Freddie", 2, "2024-02-01", nil),
-		makeDeck("Ozzy", 2, "2024-02-01", nil),
-		makeDeck("Freddie", 3, "2024-03-01", nil),
-		makeDeck("Ozzy", 3, "2024-03-01", nil),
-	}
-
-	buckets := DeckBuckets(decks, 2, false)
-	assert.Equal(t, 2, len(buckets))
-
-	// Each bucket should have 2 drafts × 2 players = 4 decks
-	assert.Equal(t, 4, len(buckets[0].AllDecks()))
-	assert.Equal(t, 4, len(buckets[1].AllDecks()))
 }
 
 func TestDeckBucketsFewDecksKeepsDates(t *testing.T) {
@@ -207,12 +113,9 @@ func TestDeckBucketsFewDecksKeepsDates(t *testing.T) {
 		makeDeck("Freddie", 2, "2024-02-01", nil),
 		makeDeck("Ozzy", 1, "2024-01-01", nil),
 	}
-	for _, discrete := range []bool{true, false} {
-		buckets := DeckBuckets(decks, 10, discrete)
-		assert.Equal(t, 1, len(buckets))
-		assert.Equal(t, "2024-01-01", buckets[0].Start(), "discrete=%v", discrete)
-		assert.Equal(t, "2024-01-01 – 2024-02-01", buckets[0].Name(), "discrete=%v", discrete)
-	}
+	buckets := DeckBuckets(decks, 10)
+	assert.Equal(t, 1, len(buckets))
+	assert.Equal(t, "2024-01-01", buckets[0].Start())
 }
 
 func TestDeckBucketsSizeBelowOneIsOne(t *testing.T) {
@@ -220,9 +123,7 @@ func TestDeckBucketsSizeBelowOneIsOne(t *testing.T) {
 		makeDeck("Freddie", 1, "2024-01-01", nil),
 		makeDeck("Freddie", 2, "2024-02-01", nil),
 	}
-	for _, discrete := range []bool{true, false} {
-		for _, size := range []int{0, -3} {
-			assert.Len(t, DeckBuckets(decks, size, discrete), 2, "discrete=%v size=%d", discrete, size)
-		}
+	for _, size := range []int{0, -3} {
+		assert.Len(t, DeckBuckets(decks, size), 2, "size=%d", size)
 	}
 }

@@ -22,31 +22,6 @@ func (b *Bucket) AllDecks() []*storage.Deck {
 	return decks
 }
 
-// TotalGames returns the count of distinct games played in this bucket. Each
-// game is recorded once on each side, so summing GameWins() across all decks
-// counts each game exactly once (modulo ties, which contribute no wins).
-func (b *Bucket) TotalGames() int {
-	total := 0
-	for _, draft := range b.Drafts {
-		for _, deck := range draft.Decks {
-			total += deck.GameWins()
-		}
-	}
-	return total
-}
-
-// Name labels the bucket by the dates it spans.
-func (b *Bucket) Name() string {
-	if len(b.Drafts) == 0 {
-		return "Empty Bucket"
-	}
-	first, last := b.Start(), b.Drafts[len(b.Drafts)-1].Info.Date
-	if first == last {
-		return first
-	}
-	return first + " – " + last
-}
-
 // Start returns the bucket's starting date, which labels time-series charts.
 func (b *Bucket) Start() string {
 	if len(b.Drafts) == 0 {
@@ -93,23 +68,13 @@ func lessDraft(a, b *Draft) bool {
 	return a.Info.ID < b.Info.ID
 }
 
-// DeckBuckets splits the given decks into buckets of bucketSize drafts. When
-// discrete is true the buckets don't overlap and are cut from the newest draft
-// back, dropping the oldest drafts that don't fill a bucket. Otherwise each
-// bucket starts one draft after the last. Fewer drafts than bucketSize come
-// back as one bucket. A bucketSize under 1 is treated as 1, since a discrete
-// split by zero would never advance.
-func DeckBuckets(decks []*storage.Deck, bucketSize int, discrete bool) []Bucket {
+// DeckBuckets splits the given decks into non-overlapping buckets of
+// bucketSize drafts, cut from the newest draft back, so the oldest drafts that
+// don't fill a bucket are dropped. Fewer drafts than bucketSize come back as
+// one bucket. A bucketSize under 1 is treated as 1, since a split by zero
+// would never advance.
+func DeckBuckets(decks []*storage.Deck, bucketSize int) []Bucket {
 	bucketSize = max(bucketSize, 1)
-	if discrete {
-		return deckBucketsDiscrete(decks, bucketSize)
-	}
-	return deckBucketsSliding(decks, bucketSize)
-}
-
-// deckBucketsDiscrete cuts the drafts into non-overlapping buckets, working
-// back from the newest draft.
-func deckBucketsDiscrete(decks []*storage.Deck, bucketSize int) []Bucket {
 	drafts := groupDrafts(decks)
 
 	// If the bucket size is larger than the number of drafts, return a single bucket.
@@ -125,22 +90,5 @@ func deckBucketsDiscrete(decks []*storage.Deck, bucketSize int) []Bucket {
 
 	// Buckets were cut newest first, so flip them to chronological order.
 	slices.Reverse(buckets)
-	return buckets
-}
-
-// deckBucketsSliding makes one bucket per window of bucketSize consecutive
-// drafts, advancing one draft at a time.
-func deckBucketsSliding(decks []*storage.Deck, bucketSize int) []Bucket {
-	drafts := groupDrafts(decks)
-
-	// If the bucket size is larger than the number of drafts, return a single bucket.
-	if bucketSize >= len(drafts) {
-		return []Bucket{{Drafts: drafts}}
-	}
-
-	buckets := []Bucket{}
-	for start := 0; start <= len(drafts)-bucketSize; start++ {
-		buckets = append(buckets, Bucket{Drafts: slices.Clone(drafts[start : start+bucketSize])})
-	}
 	return buckets
 }

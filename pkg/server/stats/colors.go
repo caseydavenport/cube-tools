@@ -65,14 +65,10 @@ func mirrorPriorGames(mode colorMode, mirrors mirrorMode) float64 {
 	return bayesPriorGames(mode)
 }
 
-// ColorStatsRequest holds the query parameters of the colors stats endpoint: the deck filters plus bucketing, color mode and confidence.
+// ColorStatsRequest holds the query parameters of the colors stats endpoint: the deck filters plus color mode and confidence.
 type ColorStatsRequest struct {
 	// DecksRequest filters the decks by player, date range, and draft size.
 	*storage.DecksRequest
-
-	// BucketSize and Sliding turn on bucketed responses.
-	BucketSize int  `json:"bucket_size"`
-	Sliding    bool `json:"sliding"`
 
 	// ColorMode controls how decks are bucketed by color identity.
 	ColorMode colorMode `json:"color_mode"`
@@ -85,35 +81,16 @@ type ColorStatsRequest struct {
 	Confidence float64 `json:"confidence"`
 }
 
-// ColorStatsResponse is the colors stats payload: one aggregate over all matching decks, or one entry per time bucket.
+// ColorStatsResponse is the colors stats payload: one aggregate over all matching decks.
 type ColorStatsResponse struct {
 	// Aggregated color stats across all decks matching the request.
 	All *Colors `json:"all"`
-
-	// If bucketed response, then bucketed response data corresponding to the request.
-	Buckets []*ColorBucket `json:"buckets,omitempty"`
-}
-
-// ColorBucket is the color statistics for one time bucket of decks.
-type ColorBucket struct {
-	Colors `json:",inline"`
-
-	// Name labels the bucket by the dates it spans.
-	Name string `json:"name"`
-
-	// Start is the bucket's starting date, used as the x-axis label.
-	Start string `json:"start"`
-
-	// Total number of games in this bucket.
-	Games int `json:"games,omitempty"`
 }
 
 // parseColorsRequest reads the colors query parameters, defaulting the color
 // mode to exact and mirrors to counted. It doesn't validate them.
 func parseColorsRequest(r *http.Request) *ColorStatsRequest {
 	p := ColorStatsRequest{}
-	p.BucketSize = query.GetInt(r, "bucket_size")
-	p.Sliding = query.GetBool(r, "sliding")
 	p.ColorMode = colorMode(r.URL.Query().Get("color_mode"))
 	if p.ColorMode == "" {
 		p.ColorMode = ColorModeExact
@@ -169,24 +146,7 @@ func (d *colorStatsHandler) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	resp := ColorStatsResponse{}
-	if statsReq.BucketSize > 0 {
-		buckets := decks.DeckBuckets(allDecks, statsReq.BucketSize, !statsReq.Sliding)
-		logrus.WithFields(logrus.Fields{
-			"num_buckets": len(buckets),
-			"num_decks":   len(allDecks),
-		}).Info("Created buckets for response")
-		for _, b := range buckets {
-			resp.Buckets = append(resp.Buckets, &ColorBucket{
-				Colors: *colorsForDecks(b.AllDecks(), statsReq.ColorMode, statsReq.Mirrors, statsReq.Confidence),
-				Name:   b.Name(),
-				Start:  b.Start(),
-				Games:  b.TotalGames(),
-			})
-		}
-	} else {
-		resp.All = colorsForDecks(allDecks, statsReq.ColorMode, statsReq.Mirrors, statsReq.Confidence)
-	}
+	resp := ColorStatsResponse{All: colorsForDecks(allDecks, statsReq.ColorMode, statsReq.Mirrors, statsReq.Confidence)}
 
 	writeJSON(rw, resp, "colors")
 }

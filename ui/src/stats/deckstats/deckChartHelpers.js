@@ -8,15 +8,6 @@ export const inDeckColor = seriesColor(0)
 
 export const inSideboardColor = seriesColor(2)
 
-// average divides total by count, or gives null for an empty bucket so the
-// chart leaves a gap instead of plotting NaN.
-export function average(total, count) {
-  if (count === 0) {
-    return null
-  }
-  return total / count
-}
-
 // lineAtGrid returns a grid color callback that draws the line at value
 // stronger than the rest, such as 50% on a win rate axis.
 export function lineAtGrid(value) {

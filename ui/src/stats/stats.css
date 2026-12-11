@@ -430,6 +430,7 @@
 }
 
 /* The chart over time's group picker and measure dropdown. */
+.history-controls,
 .colors-trend-controls {
   display: flex;
   gap: 8px;
@@ -549,31 +550,31 @@
   width: 100%;
 }
 
-.colors-history-grid {
+.history-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(520px, 1fr));
   gap: 24px;
 }
 
-.colors-history-title {
+.history-title {
   display: flex;
   align-items: center;
   gap: 8px;
   font-weight: 600;
 }
 
-.colors-history-swatch {
+.history-swatch {
   width: 10px;
   height: 10px;
   border-radius: 3px;
   display: inline-block;
 }
 
-.colors-history-plot {
+.history-plot {
   position: relative;
 }
 
-.colors-history-tooltip {
+.history-tooltip {
   position: absolute;
   pointer-events: none;
   border: 1px solid;
@@ -586,11 +587,11 @@
   z-index: 2;
 }
 
-.colors-history-tooltip-title {
+.history-tooltip-title {
   font-weight: 600;
   margin-bottom: 2px;
 }
 
-.colors-history-slider {
+.history-slider {
   width: 200px;
 }

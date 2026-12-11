@@ -24,23 +24,8 @@ import (
 // points beyond chance, which fits about 31.
 const playerBayesPriorGames = 30
 
-// PlayerStatsResponse is the players payload: rows for all matching decks, or one set of rows per time bucket.
+// PlayerStatsResponse is the players payload: rows for all matching decks.
 type PlayerStatsResponse struct {
-	Players map[string]*PlayerStats `json:"players"`
-
-	// Buckets holds one set of player rows per time bucket when the request
-	// sets bucket_size. Players is empty then.
-	Buckets []*PlayerBucket `json:"buckets,omitempty"`
-}
-
-// PlayerBucket is the player rows for one time bucket of drafts.
-type PlayerBucket struct {
-	// Name labels the bucket by the dates it spans.
-	Name string `json:"name"`
-
-	// Start is the bucket's first draft date, used as the x-axis label.
-	Start string `json:"start"`
-
 	Players map[string]*PlayerStats `json:"players"`
 }
 
@@ -110,19 +95,14 @@ func (s *playerStatsHandler) ServeHTTP(rw http.ResponseWriter, r *http.Request) 
 	logrus.WithField("params", decksReq).Info("/api/stats/players")
 
 	cubeID := server.CubeFromRequest(r)
-	bucketSize := query.GetInt(r, "bucket_size")
 
 	// The tendency baseline loads before the filtered decks, so the filtered
 	// decks are the handler's last read, as on every stats page.
-	var baseline *tendencyBaseline
-	if bucketSize <= 0 {
-		var err error
-		baseline, err = s.loadBaseline(cubeID, decksReq)
-		if err != nil {
-			logrus.WithError(err).Error("could not load the player tendency baseline")
-			http.Error(rw, "could not load decks", http.StatusInternalServerError)
-			return
-		}
+	baseline, err := s.loadBaseline(cubeID, decksReq)
+	if err != nil {
+		logrus.WithError(err).Error("could not load the player tendency baseline")
+		http.Error(rw, "could not load decks", http.StatusInternalServerError)
+		return
 	}
 
 	allDecks, err := s.q.Decks(cubeID, decksReq)
@@ -133,19 +113,8 @@ func (s *playerStatsHandler) ServeHTTP(rw http.ResponseWriter, r *http.Request) 
 	}
 
 	z := zForConfidence(query.GetFloat(r, "confidence"))
-	resp := PlayerStatsResponse{}
-	if bucketSize > 0 {
-		for _, b := range decks.DeckBuckets(allDecks, bucketSize, !query.GetBool(r, "sliding")) {
-			resp.Buckets = append(resp.Buckets, &PlayerBucket{
-				Name:    b.Name(),
-				Start:   b.Start(),
-				Players: playerRows(b.AllDecks(), z),
-			})
-		}
-	} else {
-		resp.Players = playerRows(allDecks, z)
-		baseline.addTendencies(allDecks, resp.Players)
-	}
+	resp := PlayerStatsResponse{Players: playerRows(allDecks, z)}
+	baseline.addTendencies(allDecks, resp.Players)
 
 	writeJSON(rw, resp, "players")
 }

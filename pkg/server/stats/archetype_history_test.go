@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/caseydavenport/cube-tools/pkg/storage"
+	"github.com/caseydavenport/cube-tools/pkg/types"
 )
 
 // labeledHistoryDeck is a deck in the given draft with the given labels and one
@@ -38,4 +39,20 @@ func TestArchetypeHistory_MissingLabelBuildsZero(t *testing.T) {
 	tokens := resp.Groups["tokens"]
 	require.NotNil(t, tokens)
 	assert.Equal(t, []HistoryPoint{{Draft: 0, Value: 50, Weight: 2}, {Draft: 1, Value: 0, Weight: 1}}, tokens["build"].Points)
+}
+
+// Trophy and last-place rates skip drafts too short for a 3-0 or 0-3: a
+// two-player draft adds nothing, while a three-round draft counts every deck.
+func TestArchetypeHistory_FinishesNeedThreeRounds(t *testing.T) {
+	short := labeledHistoryDeck("Freddie", 1, "2026-01-01", []string{"aggro"}, true)
+	threeOh := labeledHistoryDeck("Ozzy", 2, "2026-02-01", []string{"aggro"}, true)
+	threeOh.Matches = []types.Match{
+		{Opponent: "Joan", Winner: "Ozzy"},
+		{Opponent: "Stevie", Winner: "Ozzy"},
+		{Opponent: "Freddie", Winner: "Ozzy"},
+	}
+
+	resp := archetypeHistory([]*storage.Deck{short, threeOh}, defaultSmoothness)
+	assert.Equal(t, []HistoryPoint{{Draft: 1, Value: 100, Weight: 1}}, resp.Groups["aggro"]["trophy"].Points)
+	assert.Equal(t, []HistoryPoint{{Draft: 1, Value: 0, Weight: 1}}, resp.Groups["aggro"]["last_place"].Points)
 }

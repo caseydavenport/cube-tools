@@ -221,20 +221,6 @@ func TestPlayerStats_Opponents(t *testing.T) {
 	assert.Greater(t, stevie.BayesianWinPercent, 50.0)
 }
 
-func TestPlayerStats_Buckets(t *testing.T) {
-	first := makeStorageDeck("Joan", 1, nil, nil, []types.Match{{Opponent: "Ozzy", Wins: 2}})
-	first.Date = "2026-01-01"
-	second := makeStorageDeck("Stevie", 2, nil, nil, []types.Match{{Opponent: "Ozzy", Wins: 2}})
-	second.Date = "2026-02-01"
-
-	resp := playerStatsFor(t, []*storage.Deck{first, second}, "bucket_size=1")
-	require.Len(t, resp.Buckets, 2)
-	assert.Contains(t, resp.Buckets[0].Players, "Joan")
-	assert.NotContains(t, resp.Buckets[0].Players, "Stevie")
-	assert.Contains(t, resp.Buckets[1].Players, "Stevie")
-	assert.Equal(t, "2026-01-01", resp.Buckets[0].Start)
-}
-
 // playerFilterStore returns only Freddie's decks when the request carries a
 // deck filter, as a player: filter would, and every deck otherwise.
 type playerFilterStore struct {
@@ -295,11 +281,6 @@ func TestPlayerStats_BaselineIgnoresDeckFilter(t *testing.T) {
 	freddie := resp.Players["Freddie"]
 	require.NotNil(t, freddie)
 	assert.Equal(t, 60, freddie.Tendencies.SignatureCards[0].OthersAvailable)
-}
-
-func TestPlayerStats_NegativeBucketSize(t *testing.T) {
-	resp := playerStatsFor(t, petCardDecks(), "bucket_size=-1")
-	assert.NotNil(t, resp.Players["Freddie"])
 }
 
 // BenchmarkPlayerStats serves the player stats for a cube of 270 decks by 50

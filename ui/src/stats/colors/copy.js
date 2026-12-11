@@ -48,8 +48,6 @@ export const COLORS_COPY = {
 
 
     colorTypeLabel: "Color type",
-    bucketLabel: "Bucket",
-    allBuckets: "ALL",
     colorModeLabel: "Color mode",
     modeInclusive: "Inclusive",
     modeExact: "Exact",

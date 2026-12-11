@@ -3,17 +3,17 @@
 // in the other files here.
 
 import React from 'react'
-import { MultiSelect, Slider } from "@mantine/core"
+import { MultiSelect } from "@mantine/core"
 import { ChoiceHeader } from "../../components/Dropdown.js"
 import { SectionCard } from "../../components/kit/SectionCard.js"
-import { HoverInfo } from "../../components/kit/HoverInfo.js"
 import { TabNav } from "../../components/PageSections.js"
 import { visibleItems } from "../../utils/dataKinds.js"
 import { colorName } from "../../utils/colorNames.js"
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, SubTitle, Tooltip, Legend } from 'chart.js'
 import { ColorStatsTable, TableHeader } from "./ColorStatsTable.js"
-import { ColorPerformanceDeltaChart, selectedColorRows } from "./ColorRateCharts.js"
-import { ColorHistoryCharts } from "./ColorHistoryCharts.js"
+import { ColorPerformanceDeltaChart } from "./ColorRateCharts.js"
+import { HistoryPanels, SmoothnessSlider } from "../history/HistoryCharts.js"
+import { Colors, guildColor } from "../../utils/Colors.js"
 import { ColorMatchupHeatmap } from "./ColorMatchupHeatmap.js"
 import { ColorsPlayedTable } from "./ColorsPlayedTable.js"
 import { ColorMethodsChart } from "./ColorMethodsChart.js"
@@ -139,7 +139,6 @@ function ColorTab({ tab, input }) {
         parsed={input.parsed}
         colorData={input.parsed.colorData}
         colorTypeSelection={input.colorTypeSelection}
-        selectedBucket={input.selectedBucket}
       />
     )
   }
@@ -174,31 +173,19 @@ function ColorTab({ tab, input }) {
         decks={input.decks}
         onClick={input.onHeaderClick}
         sortBy={input.colorSortBy}
-        selectedBucket={input.selectedBucket}
         info={input.info}
         confidence={input.winConfidence}
         colorMode={input.colorMode}
-        trophyNav={tableTrophyNav(input)}
+        trophyNav={input.trophyNav}
       />
     </SectionCard>
   )
 }
 
-// tableTrophyNav is the trophy links' nav for the stats table. A single time
-// bucket's counts don't match the page's date range, so they get no links.
-function tableTrophyNav(input) {
-  if (input.selectedBucket !== "ALL") {
-    return null
-  }
-  return input.trophyNav
-}
-
 // FinishesCard shows how each color group's decks finished, for the shown
-// color type and time bucket, with a note that the differences are mostly
-// chance.
+// color type, with a note that the differences are mostly chance.
 function FinishesCard(input) {
-  const rows = selectedColorRows(input.parsed.colorData, input.parsed.colorDataBucketed, input.selectedBucket)
-  const byColor = new Map(rows.map(row => [row.color, row]))
+  const byColor = input.parsed.colorData
   return (
     <SectionCard title={COLORS_COPY.widget.finishesTitle}>
       <FinishesChart rows={colorFinishRows(byColor, input.colorTypeSelection)} />
@@ -229,34 +216,13 @@ function TrendPicker({ colorType, picked, onChange }) {
   )
 }
 
-// SMOOTHNESS_TIP explains the smoothness slider.
-const SMOOTHNESS_TIP = "How far the curve reaches: about two thirds of its weight at each draft comes from " +
-  "drafts within this many of it. Each dot is one draft, sized by how many games, decks or cards it had. " +
-  "The shaded band is where the true rate likely sits; the dashed line is the all-time value."
-
-// SmoothnessSlider sets how many drafts on each side the curve averages over.
-// It follows the drag on screen but reports only the released value, so
-// dragging doesn't ask the server for every step along the way.
-function SmoothnessSlider({ value, onChange }) {
-  const [shown, setShown] = React.useState(value)
-  return (
-    <HoverInfo title="Smoothness" info={SMOOTHNESS_TIP}>
-      <div className="colors-trend-controls">
-        <span className="stats-muted-small">Smoothness</span>
-        <Slider
-          className="colors-history-slider"
-          min={1}
-          max={20}
-          value={shown}
-          onChange={setShown}
-          onChangeEnd={onChange}
-          label={drafts => `${drafts} draft${drafts === 1 ? "" : "s"}`}
-          aria-label="Smoothness in drafts"
-        />
-        <span className="stats-muted-small">{shown} draft{shown === 1 ? "" : "s"}</span>
-      </div>
-    </HoverInfo>
-  )
+// groupColor is a color group's color: its own for one color, its guild or
+// shard color for more.
+function groupColor(group) {
+  if (group.length === 1) {
+    return Colors.get(group)
+  }
+  return guildColor(group)
 }
 
 // TrendCard is the chart over time, titled with its measure, with controls
@@ -266,10 +232,24 @@ function TrendCard(input) {
   const [picked, setPicked] = React.useState([])
   const groups = shownGroups(picked, input.parsed.colorData, input.colorTypeSelection)
 
+  // One panel per picked group the history has, titled like "Boros Win %".
+  const history = input.colorHistoryData
+  const panels = []
+  for (const group of groups) {
+    if (history && history.groups[group]) {
+      panels.push({
+        key: group,
+        title: `${colorName(group)} ${measureLabel(measure)}`,
+        color: groupColor(group),
+        series: history.groups[group][measure],
+      })
+    }
+  }
+
   const controls = (
     <div className="colors-trend-controls">
       <TrendPicker colorType={input.colorTypeSelection} picked={groups} onChange={setPicked} />
-      <SmoothnessSlider value={input.colorSmoothness} onChange={input.onColorSmoothnessChanged} />
+      <SmoothnessSlider value={input.smoothness} onChange={input.onSmoothnessChanged} />
       <ChoiceHeader
         label=""
         options={TREND_MEASURES}
@@ -281,12 +261,7 @@ function TrendCard(input) {
 
   return (
     <SectionCard title={measureLabel(measure)} action={controls}>
-      <ColorHistoryCharts
-        history={input.colorHistoryData}
-        groups={groups}
-        measure={measure}
-        measureLabel={measureLabel(measure)}
-      />
+      <HistoryPanels drafts={history && history.drafts} panels={panels} />
     </SectionCard>
   )
 }

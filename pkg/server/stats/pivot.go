@@ -423,7 +423,7 @@ func buildDraftBuckets(allDecks []*storage.Deck, bucketSize int) map[int]string 
 		bucketSize = 1
 	}
 	out := map[int]string{}
-	for _, b := range decks.DeckBuckets(allDecks, bucketSize, true) {
+	for _, b := range decks.DeckBuckets(allDecks, bucketSize) {
 		label := b.Start()
 		for _, draft := range b.Drafts {
 			out[draft.Info.ID] = label

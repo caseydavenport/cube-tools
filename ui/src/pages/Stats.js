@@ -31,7 +31,6 @@ const COPY = {
   filterPlaceholder: "Filter decks",
   refresh: "Refresh",
   settings: "Settings",
-  bucketSize: "Bucket size",
   draftSize: "Draft size",
   winConfidence: "Win % confidence",
   drafts: "drafts",
@@ -84,14 +83,13 @@ export function StatsViewer(props) {
   const {
     decks, decksLoaded, cube, archetypeMatchups, cardData, cardSearch,
     colorMatchupData, colorsPlayedData, colorMethodsData, colorHistoryData,
-    parsed, graphData, failed, deckCharts,
+    archetypeHistoryData, deckHistoryData, parsed, failed, deckCharts,
   } = data;
 
   // Destructure filter setters for the SelectorBar and Widgets
   const {
-    bucketSize,
-    manaValue, setManaValue, selectedBucket, setSelectedBucket, colorTypeSelection, setColorTypeSelection,
-    colorSortBy, setColorSortBy, colorMode, setColorMode, colorMirrors, setColorMirrors, colorSmoothness, setColorSmoothness, colorCheckboxes, setColorCheckboxes,
+    manaValue, setManaValue, colorTypeSelection, setColorTypeSelection,
+    colorSortBy, setColorSortBy, colorMode, setColorMode, colorMirrors, setColorMirrors, smoothness, setSmoothness, colorCheckboxes, setColorCheckboxes,
     cardWidgetSelection, setCardWidgetSelection, minDrafts, setMinDrafts, minGames, setMinGames,
     winConfidence, setWinConfidence,
     minPlayers, setMinPlayers, maxPlayers, setMaxPlayers, selectedCard, setSelectedCard,
@@ -157,21 +155,19 @@ export function StatsViewer(props) {
         ]}
         colorTypeSelection={colorTypeSelection}
         onSelected={(e) => setColorTypeSelection(e.target.value)}
-        onBucketSelected={(e) => setSelectedBucket(e.target.value)}
         decks={parsed.filteredDecks}
         onHeaderClick={(e) => setColorSortBy(e.currentTarget.id)}
         colorSortBy={colorSortBy}
-        bucketSize={bucketSize} colorMode={colorMode}
+        colorMode={colorMode}
         onColorModeChanged={(e) => setColorMode(e.target.value)}
         colorMirrors={colorMirrors}
         onColorMirrorsChanged={(e) => setColorMirrors(e.target.value)}
-        selectedBucket={selectedBucket}
         show={true}
         colorMatchupData={colorMatchupData}
         colorsPlayedData={colorsPlayedData}
         colorHistoryData={colorHistoryData}
-        colorSmoothness={colorSmoothness}
-        onColorSmoothnessChanged={setColorSmoothness}
+        smoothness={smoothness}
+        onSmoothnessChanged={setSmoothness}
         colorMethodsData={colorMethodsData}
         trophyNav={trophyNav}
       />
@@ -182,7 +178,8 @@ export function StatsViewer(props) {
         info={info}
         winConfidence={winConfidence}
         parsed={parsed} decks={decks} cubeID={cubeID} deckCharts={deckCharts}
-        show={true} bucketSize={bucketSize} matchups={archetypeMatchups}
+        show={true} matchups={archetypeMatchups}
+        history={archetypeHistoryData} smoothness={smoothness} onSmoothnessChanged={setSmoothness}
         dropdownSelection={colorTypeSelection}
         sortBy={sortBy} onHeaderClick={(e) => setSortBy(e.currentTarget.id)}
         trophyNav={archetypeTrophyNav}
@@ -217,7 +214,7 @@ export function StatsViewer(props) {
           }
         }}
         manaValue={manaValue} onManaValueSelected={(e) => setManaValue(e.target.value)}
-        sortBy={cardWidgetSortBy} sortInvert={cardWidgetSortInvert} bucketSize={bucketSize} cube={cube}
+        sortBy={cardWidgetSortBy} sortInvert={cardWidgetSortInvert} cube={cube}
         xAxis={cardXAxis} yAxis={cardYAxis} onXAxisSelected={(e) => setCardXAxis(e.target.value)}
         onYAxisSelected={(e) => setCardYAxis(e.target.value)}
         show={true}
@@ -230,7 +227,8 @@ export function StatsViewer(props) {
     widget = (
       <DeckWidget
         info={info}
-        parsed={parsed} graphData={graphData} decks={parsed.filteredDecks} show={true}
+        parsed={parsed} decks={parsed.filteredDecks} show={true}
+        history={deckHistoryData} smoothness={smoothness} onSmoothnessChanged={setSmoothness}
         deckCharts={deckCharts}
         xAxis={deckXAxis} yAxis={deckYAxis} onXAxisSelected={(e) => setDeckXAxis(e.target.value)}
         onYAxisSelected={(e) => setDeckYAxis(e.target.value)}

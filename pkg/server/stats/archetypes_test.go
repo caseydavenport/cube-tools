@@ -219,24 +219,6 @@ func TestArchetypeStats_BayesianWinPercent(t *testing.T) {
 	assert.Equal(t, 54.0, resp.Archetypes["ramp"].BayesianWinPercent)
 }
 
-// With bucket_size set, the answer is one set of archetype rows per time
-// bucket, labeled by the bucket's first draft date.
-func TestArchetypeStats_Buckets(t *testing.T) {
-	first := makeStorageDeck("Freddie", 1, []string{"ramp"}, []types.Game{{Opponent: "Ozzy", Winner: "Freddie"}}, nil)
-	first.Date = "2026-01-01"
-	second := makeStorageDeck("Freddie", 2, []string{"token"}, []types.Game{{Opponent: "Ozzy", Winner: "Ozzy"}}, nil)
-	second.Date = "2026-02-01"
-
-	resp := getArchetypes(t, []*storage.Deck{first, second}, "?bucket_size=1&sliding=true")
-
-	assert.Len(t, resp.Buckets, 2)
-	assert.Equal(t, "2026-01-01", resp.Buckets[0].Start)
-	assert.Equal(t, 1, resp.Buckets[0].Archetypes["ramp"].Count)
-	assert.NotContains(t, resp.Buckets[0].Archetypes, "token")
-	assert.Equal(t, "2026-02-01", resp.Buckets[1].Start)
-	assert.Equal(t, 1, resp.Buckets[1].Archetypes["token"].Count)
-}
-
 // The macro archetype is added to the deck's own tags to build its rows, and
 // that mustn't write into the deck's Labels slice, which other rows share.
 func TestArchetypeStats_LeavesDeckLabelsAlone(t *testing.T) {

@@ -8,8 +8,8 @@ import { availableValue, visibleItems } from "../../utils/dataKinds.js"
 import { HeadToHeadChart } from "./HeadToHeadCharts.js"
 import { ForestPlot } from "./ForestPlot.js"
 import { SplashSizeChart } from "./BuildShapeCharts.js"
-import { DeckBasicLandCountChart, DeckManaValueChart, NumColorsOverTimeChart, NumColorsPieChart, SideboardSizeOverTimeChart } from "./DeckShapeCharts.js"
-import { ManaCostByOracleTextOverTime, OracleTextByColor, OracleTextOverTimeChart } from "./OracleTextCharts.js"
+import { NumColorsPieChart } from "./DeckShapeCharts.js"
+import { DECK_HISTORY_CHARTS, DeckHistoryCard } from "./DeckHistoryCharts.js"
 import { DeckGraph } from "./DeckScatter.js"
 import { DECKSTATS_COPY } from "./copy.js"
 import "../stats.css"
@@ -53,32 +53,28 @@ export function DeckWidget(input) {
     return null
   }
 
-  // Pre-calcualte much of the graph data, to avoid needing to do so multiple times.
-  let data = input.graphData
-
-  // Wait for data to be parsed and available before attempting to display any graphs.
-  if (!data) {
-    return null
-  }
-
   // A chosen chart the cube can't fill falls back to one it can.
   const chartOptions = visibleItems(DECK_CHART_OPTIONS, input.info)
   const shown = availableValue(chart, DECK_CHART_OPTIONS, input.info)
 
   const renderChart = (chartId) => {
+    // The over-time charts all draw from the server's deck history.
+    if (DECK_HISTORY_CHARTS[chartId]) {
+      return (
+        <DeckHistoryCard
+          chartId={chartId}
+          history={input.history}
+          info={input.info}
+          smoothness={input.smoothness}
+          onSmoothnessChanged={input.onSmoothnessChanged}
+        />
+      )
+    }
     switch (chartId) {
       case "forest_plot": return <ForestPlot deckCharts={input.deckCharts} />;
       case "head_to_head": return <HeadToHeadChart deckCharts={input.deckCharts} />;
       case "splash_size": return <SplashSizeChart deckCharts={input.deckCharts} />;
       case "pie_num_colors": return <NumColorsPieChart decks={input.decks} parsed={input.parsed} />;
-      case "deck_avg_mana": return <DeckManaValueChart decks={input.decks} parsed={input.parsed} />;
-      case "total_basics": return <DeckBasicLandCountChart decks={input.decks} parsed={input.parsed} />;
-      case "interaction_color": return <OracleTextByColor title={DECKSTATS_COPY.widget.titleInteractionColor} parsed={input.parsed} data={data} />;
-      case "avg_removal": return <OracleTextOverTimeChart info={input.info} title={DECKSTATS_COPY.widget.titleAvgRemoval} parsed={input.parsed} role="removal" data={data} />;
-      case "avg_counterspells": return <OracleTextOverTimeChart info={input.info} title={DECKSTATS_COPY.widget.titleAvgCounterspells} parsed={input.parsed} role="counterspell" data={data} />;
-      case "sideboard_size": return <SideboardSizeOverTimeChart decks={input.decks} parsed={input.parsed} />;
-      case "removal_mana_cost": return <ManaCostByOracleTextOverTime info={input.info} title={DECKSTATS_COPY.widget.titleRemovalManaCost} parsed={input.parsed} decks={input.decks} role="removal" data={data} />;
-      case "avg_colors_time": return <NumColorsOverTimeChart decks={input.decks} parsed={input.parsed} />;
       case "deck_scatter": return <DeckGraph {...input} />;
       default: return null;
     }

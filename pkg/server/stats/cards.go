@@ -21,10 +21,6 @@ type CardStatsRequest struct {
 	// Embed deck request to allow filtering by player, date range, and draft size.
 	*storage.DecksRequest
 
-	// Configuration for bucketed responses.
-	BucketSize int  `json:"bucket_size"`
-	Sliding    bool `json:"sliding"`
-
 	// Color to filter by - WUBRG.
 	Color string `json:"color"`
 
@@ -35,36 +31,16 @@ type CardStatsRequest struct {
 	MinGames int `json:"min_games"`
 }
 
-// CardStatsResponse is the cards stats payload: one aggregate over all matching decks, or one entry per time bucket.
+// CardStatsResponse is the cards stats payload: one aggregate over all matching decks.
 type CardStatsResponse struct {
 	// Aggregated stats for each card across all decks matching the request.
 	All *Cards `json:"all"`
-
-	// If bucketed response, then bucketed response data corresponding to the request.
-	Buckets []*Bucket `json:"buckets,omitempty"`
-}
-
-// Bucket is the card statistics for one time bucket of decks.
-type Bucket struct {
-	// Inline the cards data.
-	Cards `json:",inline"`
-
-	// Include metadata about the bucket.
-	Name string `json:"name"`
-
-	// Start is the bucket's starting date, used as the x-axis label.
-	Start string `json:"start"`
-
-	// Total number of games in this bucket.
-	Games int `json:"games,omitempty"`
 }
 
 func parseCardsRequest(r *http.Request) *CardStatsRequest {
 	// Pull deck params from the request.
 	p := CardStatsRequest{}
 	p.Color = query.GetString(r, "color")
-	p.BucketSize = query.GetInt(r, "bucket_size")
-	p.Sliding = query.GetBool(r, "sliding")
 	p.MinDrafts = query.GetInt(r, "min_drafts")
 	p.MinGames = query.GetInt(r, "min_games")
 
@@ -101,22 +77,8 @@ func (h *cardStatsHandler) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	resp := CardStatsResponse{}
-	if statsReq.BucketSize > 0 {
-		buckets := decks.DeckBuckets(allDecks, statsReq.BucketSize, !statsReq.Sliding)
-		for _, b := range buckets {
-			s := statsForDecks(b.AllDecks(), cubeCards, statsReq)
-			resp.Buckets = append(resp.Buckets, &Bucket{
-				Cards: *s,
-				Name:  b.Name(),
-				Start: b.Start(),
-				Games: b.TotalGames(),
-			})
-		}
-	} else {
-		resp.All = statsForDecks(allDecks, cubeCards, statsReq)
-		addPopularity(resp.All, cube, playRates(allDecks))
-	}
+	resp := CardStatsResponse{All: statsForDecks(allDecks, cubeCards, statsReq)}
+	addPopularity(resp.All, cube, playRates(allDecks))
 
 	writeJSON(rw, resp, "card stats")
 }
@@ -466,12 +428,8 @@ func PickELOData(decks []*storage.Deck) map[string]int {
 }
 
 // shouldFilterCard reports whether the request's minimum drafts or games rule
-// the card out. Bucketed requests never filter: the minimums only apply to the
-// aggregate.
+// the card out.
 func shouldFilterCard(cbn *cardStats, sr *CardStatsRequest) bool {
-	if sr.BucketSize > 0 {
-		return false
-	}
 	if sr.MinDrafts > 0 && cbn.Drafts < sr.MinDrafts {
 		return true
 	}

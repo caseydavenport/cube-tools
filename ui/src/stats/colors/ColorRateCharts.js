@@ -11,19 +11,6 @@ import { colorIsDisplayed } from "./ColorStatsTable.js"
 import { COLORS_COPY } from "./copy.js"
 import "../stats.css"
 
-// selectedColorRows returns the color rows for the chosen time bucket, or all
-// time for "ALL", so the charts and the table always agree.
-export function selectedColorRows(colorData, buckets, selectedBucket) {
-  if (buckets.length > 0 && selectedBucket !== "ALL") {
-    for (const bucket of buckets) {
-      if (bucket.name === selectedBucket) {
-        return Object.values(bucket.data)
-      }
-    }
-  }
-  return Array.from(colorData.values())
-}
-
 // deltaRows are the net performance chart's bars, one per shown color group,
 // best first: the Bayes win rate's distance from 50% and the raw rate's
 // interval, both as distances from 50%.
@@ -67,7 +54,7 @@ export function ColorPerformanceDeltaChart(input) {
     return null
   }
 
-  const colorRows = selectedColorRows(input.colorData, input.parsed.colorDataBucketed, input.selectedBucket)
+  const colorRows = Array.from(input.colorData.values())
   const rows = deltaRows(colorRows, input.colorTypeSelection)
   if (rows.length === 0) {
     return null

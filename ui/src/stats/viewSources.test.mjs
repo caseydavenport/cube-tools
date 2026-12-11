@@ -19,8 +19,10 @@ test("an unknown view needs every source", () => {
   assert.equal(viewNeeds("whatever", "colorMatchups"), true)
 })
 
-test("the archetypes page loads its over-time stats from the server", () => {
-  assert.equal(viewNeeds("types", "archetypeStatsOverTime"), true)
+test("the archetypes and deck stats pages load their smoothed history from the server", () => {
+  assert.equal(viewNeeds("types", "archetypeHistory"), true)
+  assert.equal(viewNeeds("deckstats", "deckHistory"), true)
+  assert.equal(viewNeeds("colors", "colorHistory"), true)
 })
 
 test("the players page loads its rows but no over-time rows", () => {

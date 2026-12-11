@@ -73,14 +73,18 @@
   margin-top: 12px;
 }
 
+/* Wide controls wrap under the title instead of squeezing it. */
 .kit-section-header {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 10px;
 }
 
 .kit-section-title {
+  white-space: nowrap;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;

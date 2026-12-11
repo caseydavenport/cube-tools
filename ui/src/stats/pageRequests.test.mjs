@@ -42,14 +42,11 @@ test("pivotRequest carries the deck filter", () => {
   assert.equal(pivotRequest(pivotInput({ usesTime: true })).bucket_size, 3)
 })
 
-test("colorStatsUrl sends the confidence with and without time buckets", () => {
+test("colorStatsUrl sends the color mode and confidence", () => {
   const filters = { start: "", end: "", size: 0, colorMode: "inclusive", confidence: "0.8", match: "" }
-  const plain = colorStatsUrl("polyverse", filters, 0)
-  const bucketed = colorStatsUrl("polyverse", filters, 3)
-  assert.match(plain, /confidence=0.8/)
-  assert.doesNotMatch(plain, /bucket_size/)
-  assert.match(bucketed, /confidence=0.8/)
-  assert.match(bucketed, /bucket_size=3&sliding=true/)
+  const url = colorStatsUrl("polyverse", filters)
+  assert.match(url, /color_mode=inclusive/)
+  assert.match(url, /confidence=0.8/)
 })
 
 test("packageUrl names the package and leaves out an empty range", () => {

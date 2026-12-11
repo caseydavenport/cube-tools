@@ -5,17 +5,17 @@
 export const ALL_SOURCES = [
   "decks", "cube", "drafts", "archetypeMatchups",
   "cardStats",
-  "colorStats", "colorStatsOverTime", "colorHistory", "colorMatchups", "colorsPlayed", "colorMethods",
-  "archetypeStats", "archetypeStatsOverTime", "playerStats", "deckCharts",
+  "colorStats", "colorHistory", "colorMatchups", "colorsPlayed", "colorMethods",
+  "archetypeStats", "archetypeHistory", "deckHistory", "playerStats", "deckCharts",
 ]
 
 // VIEW_SOURCES lists the data each page reads. decks feed the toolbar's
 // summary, and cube feeds the filter's card suggestions.
 export const VIEW_SOURCES = {
   cards: ["decks", "cube", "drafts", "cardStats", "archetypeStats"],
-  colors: ["decks", "cube", "colorStats", "colorStatsOverTime", "colorHistory", "colorMatchups", "colorsPlayed", "colorMethods"],
-  types: ["decks", "cube", "archetypeMatchups", "archetypeStats", "archetypeStatsOverTime", "deckCharts"],
-  deckstats: ["decks", "cube", "drafts", "archetypeStats", "deckCharts"],
+  colors: ["decks", "cube", "colorStats", "colorHistory", "colorMatchups", "colorsPlayed", "colorMethods"],
+  types: ["decks", "cube", "archetypeMatchups", "archetypeStats", "archetypeHistory", "deckCharts"],
+  deckstats: ["decks", "cube", "drafts", "archetypeStats", "deckCharts", "deckHistory"],
   players: ["decks", "cube", "playerStats"],
 }
 

@@ -379,25 +379,6 @@ func TestColorStats_RejectsBadParameters(t *testing.T) {
 	}
 }
 
-// With bucket_size set, the answer is one set of color rows per time bucket
-// and no aggregate.
-func TestColorStats_Buckets(t *testing.T) {
-	win := []types.Game{{Opponent: "Ozzy", Winner: "Freddie"}}
-	first := makeColorDeck("Freddie", []string{"R"}, win, nil, nil)
-	first.Metadata.DraftID, first.Date = 1, "2026-01-01"
-	second := makeColorDeck("Freddie", []string{"U"}, win, nil, nil)
-	second.Metadata.DraftID, second.Date = 2, "2026-02-01"
-
-	resp := getColorStats(t, []*storage.Deck{first, second}, "?bucket_size=1&sliding=true")
-
-	assert.Nil(t, resp.All)
-	require.Len(t, resp.Buckets, 2)
-	assert.Equal(t, "2026-01-01", resp.Buckets[0].Start)
-	assert.Contains(t, resp.Buckets[0].Data, "R")
-	assert.NotContains(t, resp.Buckets[0].Data, "U")
-	assert.Contains(t, resp.Buckets[1].Data, "U")
-}
-
 // A colorless card matches no color, so it adds to no row's card count.
 func TestColorStats_ColorlessCardsCountForNoColor(t *testing.T) {
 	decks := []*storage.Deck{

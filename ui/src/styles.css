@@ -2,6 +2,13 @@
   box-sizing: border-box;
 }
 
+/* Always keep room for the scrollbar, so the page width doesn't change when
+   it appears. Charts that size themselves to the width would otherwise grow
+   and shrink in a loop at the height where scrolling starts. */
+html {
+  scrollbar-gutter: stable;
+}
+
 html a, a:hover, a:visited, a:active {
   color: var(--mantine-primary-color-filled);
   text-decoration: none;

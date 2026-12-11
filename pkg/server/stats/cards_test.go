@@ -267,7 +267,6 @@ func TestShouldFilterCard(t *testing.T) {
 	assert.False(t, shouldFilterCard(card, &CardStatsRequest{MinDrafts: 2}))
 	assert.True(t, shouldFilterCard(card, &CardStatsRequest{MinGames: 3}))
 	assert.False(t, shouldFilterCard(card, &CardStatsRequest{MinGames: 2}))
-	assert.False(t, shouldFilterCard(card, &CardStatsRequest{MinDrafts: 3, MinGames: 3, BucketSize: 7}), "buckets are never filtered")
 }
 
 func TestCardSetFromDeck_SkipsCardsThatDontCount(t *testing.T) {
