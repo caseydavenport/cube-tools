@@ -11,6 +11,8 @@ import { chartTooltip, currentChartTheme, seriesColor, withAlpha, zeroLineGrid }
 import { CUBE_AVG_WIN_PERCENT } from "../../utils/Colors.js"
 import { colorName } from "../../utils/colorNames.js"
 import { MirrorsSwitch } from "./ColorStatsTable.js"
+import { StatTile } from "../../components/kit/StatTile.js"
+import { methodsSummary } from "./colorMethodsSummary.js"
 import "../stats.css"
 
 // METHODS are the ways of counting a deck toward a color, in the order the
@@ -157,12 +159,16 @@ export function ColorMethodsChart({ methods, info, mirrors, onMirrorsChange }) {
 
   // Each turned-on method the server sent becomes one set of bars, in METHODS order.
   const datasets = []
+  const shownResults = []
   METHODS.forEach((method, index) => {
     const result = (methods || []).find(r => r.method === method.id)
     if (result && shown.includes(method.id)) {
       datasets.push(barsForMethod(method, index, result))
+      shownResults.push(result)
     }
   })
+  const labelOf = id => METHODS.find(m => m.id === id).label
+  const tiles = methodsSummary(shownResults, labelOf)
   const labels = ((methods || [])[0]?.rows || []).map(r => colorName(r.color))
 
   const options = {
@@ -190,6 +196,11 @@ export function ColorMethodsChart({ methods, info, mirrors, onMirrorsChange }) {
         <MethodChips shown={shown} onToggle={onToggle} />
         <MirrorsSwitch info={info} value={mirrors} onChange={onMirrorsChange} />
       </div>
+      {tiles.length > 0 && (
+        <div className="colors-methods-tiles">
+          {tiles.map(tile => <StatTile key={tile.key} label={tile.label} value={tile.value} detail={tile.detail} tip={tile.tip} />)}
+        </div>
+      )}
       <div className="chart-container">
         <div className="colors-rate-chart">
           <Bar options={options} data={{ labels, datasets }} plugins={[intervalWhiskers]} />

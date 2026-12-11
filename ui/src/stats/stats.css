@@ -504,6 +504,13 @@
   margin-bottom: 0.5rem;
 }
 
+.colors-methods-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+  margin-bottom: 0.75rem;
+}
+
 /* A table cell that takes only the width its content needs, on one line. */
 .stats-narrow-cell {
   width: 1%;
