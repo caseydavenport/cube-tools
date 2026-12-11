@@ -67,6 +67,9 @@ func SessionSaveHandler(dataRoot string) http.Handler {
 			return
 		}
 		session.DraftID = draft.ID
+		for id, work := range posted.Players {
+			keepUnpostedBoxes(work, session.Players[id])
+		}
 		maps.Copy(session.Players, posted.Players)
 		if err := session.Save(draft); err != nil {
 			http.Error(rw, "Internal server error", http.StatusInternalServerError)
@@ -74,6 +77,33 @@ func SessionSaveHandler(dataRoot string) http.Handler {
 		}
 		writeJSON(rw, withReviews(lands, session, posted.Players))
 	})
+}
+
+// keepUnpostedBoxes copies into posted the saved boxes of every photo posted
+// has no entry for. A page loaded before a background scan saved a photo's
+// boxes posts no entry for that photo, so this keeps the scan's work. A photo
+// the page cleared is posted as an empty list, which still clears it.
+func keepUnpostedBoxes(posted, saved *PlayerWork) {
+	if posted == nil || saved == nil {
+		return
+	}
+	posted.Boxes = withUnpostedPhotos(posted.Boxes, saved.Boxes)
+	posted.DeckBoxes = withUnpostedPhotos(posted.DeckBoxes, saved.DeckBoxes)
+}
+
+// withUnpostedPhotos adds to posted each photo in saved that posted lacks,
+// and returns the result.
+func withUnpostedPhotos(posted, saved map[string][]Box) map[string][]Box {
+	for photo, boxes := range saved {
+		if _, ok := posted[photo]; ok {
+			continue
+		}
+		if posted == nil {
+			posted = map[string][]Box{}
+		}
+		posted[photo] = boxes
+	}
+	return posted
 }
 
 // sessionResponse is a session as the client reads it: the saved work plus each

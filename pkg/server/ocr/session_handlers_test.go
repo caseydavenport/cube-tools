@@ -156,3 +156,58 @@ func TestSessionSaveDoesNotHoldLockDuringCubeLoad(t *testing.T) {
 		t.Fatal("the save lock was held while the cube loaded")
 	}
 }
+
+// TestSessionSaveKeepsBoxesForPhotosThePostLeavesOut checks that an autosave
+// from a page loaded before a background scan finished keeps the scan's boxes.
+// The page posts no entry for a photo it never had boxes for, so the boxes on
+// disk stay. A photo posted with an empty list was cleared on purpose and stays
+// cleared.
+func TestSessionSaveKeepsBoxesForPhotosThePostLeavesOut(t *testing.T) {
+	root := t.TempDir()
+	draft := newDraft(t, root, types.DraftMetadata{})
+	save := SessionSaveHandler(root)
+	post := func(body string) {
+		rs := draftReq(t, "POST", "/session", draft)
+		rs.Body = bodyOf(body)
+		w := httptest.NewRecorder()
+		save.ServeHTTP(w, rs)
+		if w.Code != 200 {
+			t.Fatalf("save status = %d body=%s", w.Code, w.Body.String())
+		}
+	}
+
+	// The scan saved boxes for two pool photos and a deck photo.
+	post(`{"players":{"p1":{"status":"in_progress",
+		"boxes":{"img/p1/checkin-1.jpg":[{"id":"a"}],"img/p1/checkin-2.jpg":[{"id":"b"}]},
+		"deck_boxes":{"img/p1/deck-1.jpg":[{"id":"d"}]}}}}`)
+
+	// The page knew only checkin-2, whose box it renamed, and checkin-3, which
+	// it cleared.
+	post(`{"players":{"p1":{"status":"in_progress",
+		"boxes":{"img/p1/checkin-2.jpg":[{"id":"b","chosen":"Ponder"}],"img/p1/checkin-3.jpg":[]}}}}`)
+
+	session, err := LoadSession(draft)
+	if err != nil {
+		t.Fatal(err)
+	}
+	work := session.Players["p1"]
+	if got := work.Boxes["img/p1/checkin-1.jpg"]; len(got) != 1 || got[0].ID != "a" {
+		t.Errorf("checkin-1 boxes = %+v, want the scan's box kept", got)
+	}
+	if got := work.Boxes["img/p1/checkin-2.jpg"]; len(got) != 1 || got[0].Chosen != "Ponder" {
+		t.Errorf("checkin-2 boxes = %+v, want the page's edit", got)
+	}
+	if got := work.DeckBoxes["img/p1/deck-1.jpg"]; len(got) != 1 || got[0].ID != "d" {
+		t.Errorf("deck-1 boxes = %+v, want the scan's box kept", got)
+	}
+
+	// Clearing a photo the scan filled posts an empty list, which wins.
+	post(`{"players":{"p1":{"status":"in_progress","boxes":{"img/p1/checkin-1.jpg":[]}}}}`)
+	session, err = LoadSession(draft)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := session.Players["p1"].Boxes["img/p1/checkin-1.jpg"]; len(got) != 0 {
+		t.Errorf("checkin-1 boxes = %+v, want them cleared", got)
+	}
+}
