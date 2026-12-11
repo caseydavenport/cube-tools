@@ -35,6 +35,17 @@ type manapoolCard struct {
 	number string
 }
 
+// haveCard reports whether a CubeCobra card status means the card is in hand
+// or on its way, so it shouldn't be bought. Not Owned, Proxied and a blank
+// status all mean it should.
+func haveCard(status string) bool {
+	switch status {
+	case "Owned", "Premium Owned", "Ordered", "Borrowed":
+		return true
+	}
+	return false
+}
+
 // parseManapoolCards reads the cube CSV at file and returns the cards still
 // to buy. The header row must have the name, Set, Collector Number, status and
 // maybeboard columns.
@@ -54,7 +65,7 @@ func parseManapoolCards(file string) ([]manapoolCard, error) {
 	}
 
 	// Find the columns we need from the header.
-	nameIdx, setIdx, numIdx, ownedIdx, maybeboardIdx := -1, -1, -1, -1, -1
+	nameIdx, setIdx, numIdx, statusIdx, maybeboardIdx := -1, -1, -1, -1, -1
 	for i, col := range records[0] {
 		switch col {
 		case "name":
@@ -64,19 +75,19 @@ func parseManapoolCards(file string) ([]manapoolCard, error) {
 		case "Collector Number":
 			numIdx = i
 		case "status":
-			ownedIdx = i
+			statusIdx = i
 		case "maybeboard":
 			maybeboardIdx = i
 		}
 	}
-	columns := []int{nameIdx, setIdx, numIdx, ownedIdx, maybeboardIdx}
+	columns := []int{nameIdx, setIdx, numIdx, statusIdx, maybeboardIdx}
 	if slices.Contains(columns, -1) {
 		return nil, fmt.Errorf("CSV file %s needs name, Set, Collector Number, status and maybeboard columns", file)
 	}
 
 	cards := []manapoolCard{}
 	for _, record := range records[1:] {
-		if record[maybeboardIdx] == "true" || record[ownedIdx] == "true" {
+		if record[maybeboardIdx] == "true" || haveCard(record[statusIdx]) {
 			continue
 		}
 		cards = append(cards, manapoolCard{name: record[nameIdx], set: record[setIdx], number: record[numIdx]})
