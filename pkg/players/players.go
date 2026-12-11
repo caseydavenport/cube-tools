@@ -14,7 +14,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/sirupsen/logrus"
+	"github.com/caseydavenport/cube-tools/pkg/atomicfile"
 )
 
 // Filename is the player list's file name within the data root.
@@ -244,8 +244,8 @@ func (l *List) GroupFor(id int) string {
 	return NoGroup
 }
 
-// save writes the list atomically: a temp file in dataRoot, then a rename over
-// players.json, so a crash never leaves a half-written list.
+// save writes the list atomically, so a crash never leaves a half-written
+// list.
 func save(dataRoot string, l *List) error {
 	bs, err := json.MarshalIndent(l, "", " ")
 	if err != nil {
@@ -254,31 +254,8 @@ func save(dataRoot string, l *List) error {
 	if err := os.MkdirAll(dataRoot, 0o755); err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(dataRoot, ".players-*.json")
-	if err != nil {
-		return fmt.Errorf("write player list: %w", err)
-	}
-	if _, err := tmp.Write(append(bs, '\n')); err != nil {
-		if cerr := tmp.Close(); cerr != nil {
-			logrus.WithError(cerr).Warn("Failed to close temp player list")
-		}
-		removeTemp(tmp.Name())
-		return fmt.Errorf("write player list: %w", err)
-	}
-	if err := tmp.Close(); err != nil {
-		removeTemp(tmp.Name())
-		return fmt.Errorf("write player list: %w", err)
-	}
-	if err := os.Rename(tmp.Name(), filepath.Join(dataRoot, Filename)); err != nil {
-		removeTemp(tmp.Name())
+	if err := atomicfile.Write(filepath.Join(dataRoot, Filename), append(bs, '\n')); err != nil {
 		return fmt.Errorf("write player list: %w", err)
 	}
 	return nil
-}
-
-// removeTemp deletes a temp file left by a failed save, logging if it can't.
-func removeTemp(name string) {
-	if err := os.Remove(name); err != nil {
-		logrus.WithError(err).WithField("file", name).Warn("Failed to remove temp player list")
-	}
 }

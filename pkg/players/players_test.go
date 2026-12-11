@@ -2,6 +2,8 @@ package players
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"sync"
 	"testing"
 
@@ -144,4 +146,19 @@ func TestLoadMissingFileIsEmpty(t *testing.T) {
 	l, err := Load(t.TempDir())
 	require.NoError(t, err)
 	assert.Empty(t, l.Players)
+}
+
+// TestSaveLeavesListReadableByAll checks that players.json stays readable by
+// everyone after an edit, as the other data files are, since the save renames
+// a private temp file over it.
+func TestSaveLeavesListReadableByAll(t *testing.T) {
+	root := t.TempDir()
+	freddie, err := Add(root, "Freddie Mercury")
+	require.NoError(t, err)
+	_, err = Rename(root, freddie.ID, "Freddie")
+	require.NoError(t, err)
+
+	info, err := os.Stat(filepath.Join(root, Filename))
+	require.NoError(t, err)
+	assert.Equal(t, os.FileMode(0o644), info.Mode().Perm())
 }
