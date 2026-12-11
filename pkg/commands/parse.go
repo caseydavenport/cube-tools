@@ -413,9 +413,13 @@ func cardsFromTXT(path string) ([]types.Card, []types.Card, error) {
 	return mainboard, sideboard, nil
 }
 
+// utf8BOM is the byte order mark some editors, Excel among them, write at the
+// start of a UTF-8 file. It isn't part of the text, so the parsers drop it.
+var utf8BOM = []byte("\ufeff")
+
 // cardsFromTXTBytes is the byte-based core of cardsFromTXT.
 func cardsFromTXTBytes(b []byte) ([]types.Card, []types.Card) {
-	lines := strings.Split(string(b), "\n")
+	lines := strings.Split(string(bytes.TrimPrefix(b, utf8BOM)), "\n")
 
 	inMainboard := true
 	sawCard := false
@@ -424,6 +428,8 @@ func cardsFromTXTBytes(b []byte) ([]types.Card, []types.Card) {
 	mainboard := []types.Card{}
 	sideboard := []types.Card{}
 	for _, l := range lines {
+		// Files saved on Windows end each line in "\r\n", so drop the "\r".
+		l = strings.TrimSuffix(l, "\r")
 		if len(l) == 0 {
 			// A blank line divides mainboard from sideboard. Leading blanks
 			// (before any card) don't count, and consecutive blanks are one
@@ -477,7 +483,7 @@ func cardsFromCSV(path string) ([]types.Card, []types.Card, error) {
 // a header with a Name column, and optionally Quantity (or Count) and
 // maybeboard; a row of just "Sideboard" starts the sideboard.
 func cardsFromCSVBytes(b []byte) ([]types.Card, []types.Card, error) {
-	r := csv.NewReader(bytes.NewReader(b))
+	r := csv.NewReader(bytes.NewReader(bytes.TrimPrefix(b, utf8BOM)))
 
 	// "Sideboard" marker rows have a different column count from card rows.
 	r.FieldsPerRecord = -1
