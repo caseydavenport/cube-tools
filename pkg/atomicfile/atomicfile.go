@@ -22,11 +22,15 @@ func Write(path string, data []byte) error {
 		return err
 	}
 
-	// Write and close the temp file; on failure it is removed so no stray
-	// files pile up beside the real one.
+	// Write the temp file and flush it to disk, removing it on failure. Without
+	// the flush, a power cut after the rename could leave an empty file.
 	if _, err := tmp.Write(data); err != nil {
 		closeAndRemove(tmp)
 		return fmt.Errorf("write %s: %w", path, err)
+	}
+	if err := tmp.Sync(); err != nil {
+		closeAndRemove(tmp)
+		return fmt.Errorf("sync %s: %w", path, err)
 	}
 	if err := tmp.Close(); err != nil {
 		removeTemp(tmp.Name())
