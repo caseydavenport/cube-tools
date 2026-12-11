@@ -146,3 +146,11 @@ func BenchmarkColorHistory(b *testing.B) {
 		colorHistory(decks, ColorModeInclusive, MirrorsCounted, defaultSmoothness)
 	}
 }
+
+// A range bound of exactly 0 still reaches the browser, which reads both
+// bounds for every curve point of a ranged series.
+func TestCurvePoint_ZeroBoundsEncoded(t *testing.T) {
+	out, err := json.Marshal(CurvePoint{Value: 2, Low: 0, High: 9})
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"value":2,"low":0,"high":9}`, string(out))
+}

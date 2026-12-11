@@ -57,8 +57,8 @@ type HistoryPoint struct {
 // series has one.
 type CurvePoint struct {
 	Value float64 `json:"value"`
-	Low   float64 `json:"low,omitempty"`
-	High  float64 `json:"high,omitempty"`
+	Low   float64 `json:"low"`
+	High  float64 `json:"high"`
 }
 
 // historyMeasure says how a measure is shown: whether it's a percent, whether

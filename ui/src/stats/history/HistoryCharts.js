@@ -180,7 +180,10 @@ function HoverTooltip({ index, series, drafts, pointer, theme }) {
 
   let ownText = "No data this draft"
   if (own) {
-    ownText = `This draft: ${formatValue(own.value, series.percent)} (${Math.round(own.weight)} ${series.weight_noun})`
+    // The server sends plural nouns ("decks"), so a weight of one drops the "s".
+    const count = Math.round(own.weight)
+    const noun = count === 1 ? series.weight_noun.replace(/s$/, "") : series.weight_noun
+    ownText = `This draft: ${formatValue(own.value, series.percent)} (${count} ${noun})`
   }
   let curveText = null
   if (curve) {
