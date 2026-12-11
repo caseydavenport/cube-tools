@@ -388,6 +388,24 @@ type removalTarget struct {
 	// untargetable is true for hexproof or shroud, which no spot removal can
 	// target.
 	untargetable bool
+
+	// copies is how many of the creature the cube holds. Zero means one, as
+	// for a creature from outside the cube.
+	copies int
+}
+
+// numCopies is how many of the creature the cube holds, at least one.
+func (c removalTarget) numCopies() int {
+	return max(c.copies, 1)
+}
+
+// numCubeCreatures counts the creatures in the cube, each copy separately.
+func numCubeCreatures(creatures []removalTarget) int {
+	total := 0
+	for _, creature := range creatures {
+		total += creature.numCopies()
+	}
+	return total
 }
 
 // killable reports whether the profile can target the creature.
@@ -489,12 +507,7 @@ func (h *removalHandler) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	creatures := make([]removalTarget, 0)
-	for _, c := range cube.Cards {
-		if c.IsCreature() {
-			creatures = append(creatures, toRemovalTarget(c))
-		}
-	}
+	creatures := cubeCreatures(cube)
 
 	// The date range weights creatures by how often they were played in it. The
 	// card list always comes from the current cube.
@@ -515,7 +528,7 @@ func (h *removalHandler) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
 	}
 
 	// Score the removal, then derive the per-creature and per-color tables from it.
-	resp := RemovalResponse{CreatureCount: len(creatures), TotalPlayWeight: totalWeight}
+	resp := RemovalResponse{CreatureCount: numCubeCreatures(creatures), TotalPlayWeight: totalWeight}
 	spot, rows, excluded := cubeSpotRemoval(cube, creatures, numPlaysByCard, totalWeight)
 	resp.Cards = rows
 	resp.Excluded = excluded
@@ -536,6 +549,30 @@ func (h *removalHandler) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
 	logrus.WithFields(logrus.Fields{"spot": len(resp.Cards), "excluded": resp.Excluded}).Info("/api/stats/removal")
 
 	writeJSON(rw, resp, "removal")
+}
+
+// cubeCreatures returns each creature in the cube once, with how many copies
+// the cube holds. Raw coverage counts every copy, since more copies make a
+// creature likelier to show up. Play weights count each creature once, since
+// deck plays already count every copy played.
+func cubeCreatures(cube *types.Cube) []removalTarget {
+	creatures := make([]removalTarget, 0)
+	numCopies := map[string]int{}
+	for _, c := range cube.Cards {
+		if !c.IsCreature() {
+			continue
+		}
+
+		// List the first copy; later copies only add to its count.
+		if numCopies[c.Name] == 0 {
+			creatures = append(creatures, toRemovalTarget(c))
+		}
+		numCopies[c.Name]++
+	}
+	for i := range creatures {
+		creatures[i].copies = numCopies[creatures[i].name]
+	}
+	return creatures
 }
 
 // buildRemovalCard scores one removal profile against the cube's creatures at
@@ -560,14 +597,15 @@ func buildRemovalCard(c types.Card, profile RemovalProfile, cost int, creatures 
 		return row
 	}
 
-	// Tally the creatures it can kill, raw and weighted by plays.
+	// Tally the creatures it can kill. Raw counts add every cube copy, and the
+	// play-weighted ones add each creature's plays once.
 	sumMV, playedTargets, playedSumMV, maxMV := 0, 0, 0, 0
 	for _, creature := range creatures {
 		if !profile.killable(creature) {
 			continue
 		}
-		row.Targets++
-		sumMV += creature.mv
+		row.Targets += creature.numCopies()
+		sumMV += creature.numCopies() * creature.mv
 		maxMV = max(maxMV, creature.mv)
 		plays := numPlaysByCard[creature.name]
 		playedTargets += plays
@@ -576,8 +614,8 @@ func buildRemovalCard(c types.Card, profile RemovalProfile, cost int, creatures 
 
 	// Turn the tallies into coverage and efficiency.
 	row.MaxMVKilled = maxMV
-	if len(creatures) > 0 {
-		row.PctCube = round1(100 * float64(row.Targets) / float64(len(creatures)))
+	if numCreatures := numCubeCreatures(creatures); numCreatures > 0 {
+		row.PctCube = round1(100 * float64(row.Targets) / float64(numCreatures))
 	}
 	if row.Targets > 0 {
 		row.AvgMVKilled = round1(float64(sumMV) / float64(row.Targets))

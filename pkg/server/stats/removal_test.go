@@ -1,11 +1,16 @@
 package stats
 
 import (
+	"encoding/json"
+	"net/http"
 	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
+	"github.com/caseydavenport/cube-tools/pkg/players"
+	"github.com/caseydavenport/cube-tools/pkg/storage/memory"
 	"github.com/caseydavenport/cube-tools/pkg/types"
 )
 
@@ -380,4 +385,46 @@ func TestHardToRemove_OneRowPerCreatureName(t *testing.T) {
 	cards := []spotCard{spot("Murder", []string{"B"}, 100, murder)}
 	rows := hardToRemove(cards, []removalTarget{bearTarget, giantTarget, bearTarget})
 	assert.Len(t, rows, 2, "a cube with two copies of a creature lists it once")
+}
+
+// bearsCube serves a cube holding Shock, three copies of Grizzly Bears and one
+// Hill Giant, for checking that copies don't change removal coverage.
+type bearsCube struct{}
+
+func (bearsCube) Current(string) (*types.Cube, error) {
+	return &types.Cube{Cards: []types.Card{
+		spotRemoval("Shock", "Shock deals 2 damage to any target.", tagBurnCreature),
+		{Name: "Grizzly Bears", Types: []string{"Creature"}, Power: "2", Toughness: "2", CMC: 2},
+		{Name: "Grizzly Bears", Types: []string{"Creature"}, Power: "2", Toughness: "2", CMC: 2},
+		{Name: "Grizzly Bears", Types: []string{"Creature"}, Power: "2", Toughness: "2", CMC: 2},
+		{Name: "Hill Giant", Types: []string{"Creature"}, Power: "3", Toughness: "3", CMC: 4},
+	}}, nil
+}
+
+func (c bearsCube) Refresh(cube string) (*types.Cube, error) {
+	return c.Current(cube)
+}
+
+// TestRemovalCountsCopiesOnlyInRawCoverage checks that a creature the cube
+// holds three copies of counts three times in raw coverage but once in
+// play-weighted coverage. Play counts already include every copy a deck
+// played, so counting cube copies too would weight its plays three times.
+func TestRemovalCountsCopiesOnlyInRawCoverage(t *testing.T) {
+	store := memory.NewStore(func(b *memory.Backend) {
+		b.SeedPlayers(players.Player{ID: 1, Name: "Ozzy"}, players.Player{ID: 2, Name: "Stevie"})
+		b.Seed("testcube", queryDeck(1, "2026-01-10", "Grizzly Bears"), queryDeck(2, "2026-01-10", "Hill Giant"))
+	})
+	rec := serve(t, RemovalHandler(store, bearsCube{}), http.MethodGet, "/api/testcube/stats/removal", "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var resp RemovalResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+
+	assert.Equal(t, 4, resp.CreatureCount)
+	assert.Equal(t, 2, resp.TotalPlayWeight)
+	require.Len(t, resp.Cards, 1)
+	shock := resp.Cards[0]
+	assert.Equal(t, 3, shock.Targets)
+	assert.Equal(t, 75.0, shock.PctCube)
+	assert.Equal(t, 50.0, shock.PctPlayed)
+	assert.Len(t, resp.Creatures, 2, "one hard-to-remove row per creature")
 }

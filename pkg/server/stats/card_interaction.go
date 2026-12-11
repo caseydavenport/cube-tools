@@ -20,15 +20,10 @@ type CardInteraction struct {
 // card needn't be in the cube: a creature from outside is checked against the
 // cube's removal, and removal from outside against the cube's creatures.
 func cardInteraction(c types.Card, cube *types.Cube) CardInteraction {
-	var creatures []removalTarget
-	for _, cc := range cube.Cards {
-		if cc.IsCreature() {
-			creatures = append(creatures, toRemovalTarget(cc))
-		}
-	}
+	creatures := cubeCreatures(cube)
 	spot, _, _ := cubeSpotRemoval(cube, creatures, nil, 0)
 
-	out := CardInteraction{Creatures: len(creatures), AnsweredBy: []string{}, Removal: []RemovalCard{}}
+	out := CardInteraction{Creatures: numCubeCreatures(creatures), AnsweredBy: []string{}, Removal: []RemovalCard{}}
 	if c.IsCreature() {
 		target := toRemovalTarget(c)
 		for _, card := range spot {
