@@ -78,7 +78,7 @@ type MetaUpdater interface {
 
 // UpdateDeckHandler serves POST /api/{cube}/decks/update, writing a deck's
 // annotations and responding with the updated deck. Unknown decks get 404, and
-// cubes whose backend can't write get 400.
+// read-only cubes get 403.
 func UpdateDeckHandler(store MetaUpdater) http.Handler {
 	return &updateDeckHandler{store: store}
 }
