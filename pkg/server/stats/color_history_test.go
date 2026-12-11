@@ -29,6 +29,17 @@ func getColorHistory(t *testing.T, decks []*storage.Deck, query string) (int, Co
 	return rr.Code, resp
 }
 
+// rateMeasure is a percent with a 95% range, like win and build rates.
+var rateMeasure = historyMeasure{percent: true, withRange: true, weightNoun: "games"}
+
+// A plain average, such as mana value, isn't scaled to percent.
+func TestSmoothSeries_PlainAverageUnscaled(t *testing.T) {
+	series := smoothSeries([]ratio{{6.4, 2}, {9.9, 3}}, 1, historyMeasure{weightNoun: "decks"})
+	assert.False(t, series.Percent)
+	assert.Equal(t, []HistoryPoint{{Draft: 0, Value: 3.2, Weight: 2}, {Draft: 1, Value: 3.3, Weight: 3}}, series.Points)
+	assert.InDelta(t, 3.26, series.AllTime, 0.001)
+}
+
 // historyDeck is a deck of the given colors in the given draft, with one game
 // that it wins or loses.
 func historyDeck(player string, draftID int, date string, colors []string, won bool) *storage.Deck {
@@ -56,13 +67,13 @@ func TestColorHistory_MissingGroupBuildsZero(t *testing.T) {
 
 	red := resp.Groups["R"]
 	require.NotNil(t, red)
-	assert.Equal(t, []HistoryPoint{{Draft: 0, Value: 100, Weight: 1}, {Draft: 1, Value: 0, Weight: 1}}, red.Build.Points)
-	assert.Equal(t, 50.0, red.Build.AllTime)
+	assert.Equal(t, []HistoryPoint{{Draft: 0, Value: 100, Weight: 1}, {Draft: 1, Value: 0, Weight: 1}}, red["build"].Points)
+	assert.Equal(t, 50.0, red["build"].AllTime)
 
 	blue := resp.Groups["U"]
 	require.NotNil(t, blue)
-	assert.Equal(t, []HistoryPoint{{Draft: 0, Value: 0, Weight: 1}, {Draft: 1, Value: 100, Weight: 1}}, blue.Build.Points)
-	assert.Equal(t, []HistoryPoint{{Draft: 1, Value: 0, Weight: 1}}, blue.Win.Points)
+	assert.Equal(t, []HistoryPoint{{Draft: 0, Value: 0, Weight: 1}, {Draft: 1, Value: 100, Weight: 1}}, blue["build"].Points)
+	assert.Equal(t, []HistoryPoint{{Draft: 1, Value: 0, Weight: 1}}, blue["win"].Points)
 }
 
 // The curve borrows from neighboring drafts: a lost draft between two won
@@ -71,12 +82,12 @@ func TestColorHistory_MissingGroupBuildsZero(t *testing.T) {
 func TestSmoothSeries_CurveBorrowsFromNeighbors(t *testing.T) {
 	ratios := []ratio{{1, 1}, {0, 1}, {1, 1}}
 
-	narrow := smoothSeries(ratios, 1, true)
+	narrow := smoothSeries(ratios, 1, rateMeasure)
 	require.NotNil(t, narrow.Curve[1])
 	assert.Greater(t, narrow.Curve[1].Value, 0.0)
 	assert.Less(t, narrow.Curve[1].Value, narrow.AllTime)
 
-	wide := smoothSeries(ratios, maxSmoothness, true)
+	wide := smoothSeries(ratios, maxSmoothness, rateMeasure)
 	for _, point := range wide.Curve {
 		require.NotNil(t, point)
 		assert.InDelta(t, wide.AllTime, point.Value, 0.5)
@@ -88,12 +99,12 @@ func TestSmoothSeries_CurveBorrowsFromNeighbors(t *testing.T) {
 func TestSmoothSeries_RangeOnlyWhenAsked(t *testing.T) {
 	ratios := []ratio{{3, 10}, {5, 10}}
 
-	withRange := smoothSeries(ratios, 2, true)
+	withRange := smoothSeries(ratios, 2, rateMeasure)
 	assert.True(t, withRange.HasRange)
 	assert.Less(t, withRange.Curve[0].Low, withRange.Curve[0].Value)
 	assert.Greater(t, withRange.Curve[0].High, withRange.Curve[0].Value)
 
-	without := smoothSeries(ratios, 2, false)
+	without := smoothSeries(ratios, 2, historyMeasure{percent: true})
 	assert.False(t, without.HasRange)
 	assert.Zero(t, without.Curve[0].Low)
 	assert.Zero(t, without.Curve[0].High)
@@ -102,7 +113,7 @@ func TestSmoothSeries_RangeOnlyWhenAsked(t *testing.T) {
 // A draft no nearby draft can speak for has no curve point, rather than a
 // made-up zero.
 func TestSmoothSeries_NoCurveWithoutData(t *testing.T) {
-	series := smoothSeries([]ratio{{0, 0}, {0, 0}}, 3, true)
+	series := smoothSeries([]ratio{{0, 0}, {0, 0}}, 3, rateMeasure)
 	assert.Empty(t, series.Points)
 	assert.Nil(t, series.Curve[0])
 	assert.Zero(t, series.AllTime)
