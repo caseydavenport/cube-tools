@@ -303,11 +303,15 @@ func addOutcome(c *PivotCell, outcome, deckID string) {
 }
 
 // gameOutcome classifies a game from deck d's perspective: "W", "L", or "D".
+// The stored won and tie flags decide it, so a loss in a match recorded
+// without an opponent, whose winner name is empty, still counts as a loss.
 func gameOutcome(g types.Game, d *storage.Deck) string {
 	switch {
-	case g.Tie || g.Winner == "":
+	case g.Tie:
 		return "D"
-	case g.Winner == d.Player:
+
+	// Decks built in memory may set only the winner's name, so check it too.
+	case g.Won || (g.Winner != "" && g.Winner == d.Player):
 		return "W"
 	default:
 		return "L"

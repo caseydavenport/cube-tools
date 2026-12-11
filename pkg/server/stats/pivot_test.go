@@ -111,6 +111,27 @@ func TestPivot_DualGuildPairs(t *testing.T) {
 	assert.Nil(t, rowByKey(resp, "WB"))
 }
 
+// A match recorded as a tally with no opponent flattens to games whose winner
+// name is empty. Its losses count as losses, not draws, and its wins as wins.
+func TestPivot_OpponentlessTallyCountsLosses(t *testing.T) {
+	decks := []*storage.Deck{
+		makePivotDeck("Freddie", 1, "2023-05-31", []string{"W"}, "", nil, []types.Game{
+			{Winner: "Freddie", Won: true},
+			{},
+			{},
+			{Tie: true},
+		}),
+	}
+	resp := computePivot(decks, decks, &PivotRequest{GroupBy: dim("color", 1, "inclusive")}, nil, nil)
+
+	w := rowByKey(resp, "W")
+	require.NotNil(t, w)
+	require.NotNil(t, w.Cells[""])
+	assert.Equal(t, 1, w.Cells[""].Wins)
+	assert.Equal(t, 2, w.Cells[""].Losses)
+	assert.Equal(t, 1, w.Cells[""].Draws)
+}
+
 // Splitting by opponent color reproduces a matchup matrix: each game is keyed by
 // the subject's color (row) and the opponent's color (column).
 func TestPivot_OpponentColorMatchup(t *testing.T) {
