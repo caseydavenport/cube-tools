@@ -11,6 +11,7 @@ import (
 
 	"github.com/caseydavenport/cube-tools/pkg/design"
 	"github.com/caseydavenport/cube-tools/pkg/storage"
+	"github.com/caseydavenport/cube-tools/pkg/types"
 )
 
 // redsRules is sacrificeRules plus a Reds group whose first condition also
@@ -172,4 +173,18 @@ func TestRuleGroups_MemberDecks(t *testing.T) {
 	}
 	assert.Equal(t, 2, decksOf(url.Values{"group": {"Outlets"}}))
 	assert.Equal(t, 1, decksOf(url.Values{"group": {"Outlets"}, "end": {"2024-01-15"}}))
+}
+
+// TestPlayCounts_CountsDecksNotCopies checks that a deck playing two copies of
+// a card counts as one deck, and that basic lands aren't counted.
+func TestPlayCounts_CountsDecksNotCopies(t *testing.T) {
+	twoCopies := playDeck("Freddie", 1, 1, "2026-01-01", "Goblin Bombardment", "Goblin Bombardment", "Shock")
+	twoCopies.Mainboard = append(twoCopies.Mainboard, types.Card{Name: "Mountain"})
+	oneCopy := playDeck("Ozzy", 1, 2, "2026-01-01", "Goblin Bombardment")
+
+	numDecks := playCounts([]*storage.Deck{twoCopies, oneCopy})
+	assert.Equal(t, map[string]int{
+		"Goblin Bombardment": 2,
+		"Shock":              1,
+	}, numDecks)
 }

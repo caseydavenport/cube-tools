@@ -144,12 +144,7 @@ func buildCardPage(page cardPageInputs) CardPageResponse {
 	}
 	relations := newCardRelations(page.rules, page.shown, extras)
 
-	numMainboardsByCard := map[string]int{}
-	for _, d := range page.ranged {
-		for _, n := range nonBasicMainboard(d) {
-			numMainboardsByCard[n]++
-		}
-	}
+	numMainboardsByCard := playCounts(page.ranged)
 
 	history := draftHistory(page.card.Name, page.all, page.cubes, page.start, page.end)
 	resp := CardPageResponse{

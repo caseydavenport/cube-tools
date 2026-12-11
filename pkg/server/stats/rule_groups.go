@@ -183,11 +183,11 @@ func memberCard(card types.Card, matched []string, played map[string]int) Member
 }
 
 // playCounts counts, for each card, the decks whose non-basic mainboard plays
-// it.
+// it. A deck playing several copies counts once.
 func playCounts(decks []*storage.Deck) map[string]int {
 	numDecks := map[string]int{}
 	for _, d := range decks {
-		for _, name := range nonBasicMainboard(d) {
+		for name := range distinctSpells(d) {
 			numDecks[name]++
 		}
 	}
