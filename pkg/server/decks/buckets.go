@@ -70,9 +70,9 @@ func lessDraft(a, b *Draft) bool {
 
 // DeckBuckets splits the given decks into non-overlapping buckets of
 // bucketSize drafts, cut from the newest draft back, so the oldest drafts that
-// don't fill a bucket are dropped. Fewer drafts than bucketSize come back as
-// one bucket. A bucketSize under 1 is treated as 1, since a split by zero
-// would never advance.
+// don't fill a bucket form one shorter bucket at the start. Fewer drafts than
+// bucketSize come back as one bucket. A bucketSize under 1 is treated as 1,
+// since a split by zero would never advance.
 func DeckBuckets(decks []*storage.Deck, bucketSize int) []Bucket {
 	bucketSize = max(bucketSize, 1)
 	drafts := groupDrafts(decks)
@@ -84,8 +84,14 @@ func DeckBuckets(decks []*storage.Deck, bucketSize int) []Bucket {
 
 	// Take bucketSize drafts at a time from the end; drafts is already in date order.
 	buckets := []Bucket{}
-	for end := len(drafts); end >= bucketSize; end -= bucketSize {
+	end := len(drafts)
+	for ; end >= bucketSize; end -= bucketSize {
 		buckets = append(buckets, Bucket{Drafts: slices.Clone(drafts[end-bucketSize : end])})
+	}
+
+	// Drafts left over at the old end still count, in a shorter bucket.
+	if end > 0 {
+		buckets = append(buckets, Bucket{Drafts: slices.Clone(drafts[:end])})
 	}
 
 	// Buckets were cut newest first, so flip them to chronological order.

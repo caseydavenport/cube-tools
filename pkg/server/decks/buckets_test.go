@@ -72,20 +72,27 @@ func TestDeckBuckets_Basic(t *testing.T) {
 	assert.Equal(t, "2024-04-01", buckets[1].Drafts[len(buckets[1].Drafts)-1].Info.Date)
 }
 
-func TestDeckBuckets_Remainder(t *testing.T) {
-	// 3 drafts, bucket size 2 → 1 bucket (remainder of 1 draft is dropped)
+// TestDeckBuckets_RemainderIsAShortOldestBucket checks that drafts left over
+// after cutting full buckets from the newest end form one shorter bucket at
+// the start, rather than being dropped.
+func TestDeckBuckets_RemainderIsAShortOldestBucket(t *testing.T) {
 	decks := []*storage.Deck{
 		makeDeck("Freddie", 1, "2024-01-01", nil),
 		makeDeck("Freddie", 2, "2024-02-01", nil),
 		makeDeck("Freddie", 3, "2024-03-01", nil),
+		makeDeck("Freddie", 4, "2024-04-01", nil),
+		makeDeck("Freddie", 5, "2024-05-01", nil),
 	}
 
-	buckets := DeckBuckets(decks, 2)
-	assert.Equal(t, 1, len(buckets))
-
-	// The bucket includes the last 2 drafts (working backwards)
-	assert.Equal(t, 2, len(buckets[0].Drafts))
-	assert.Equal(t, 2, buckets[0].Drafts[0].Info.ID, "the oldest draft is the one dropped")
+	var ids [][]int
+	for _, b := range DeckBuckets(decks, 2) {
+		var bucketIDs []int
+		for _, d := range b.Drafts {
+			bucketIDs = append(bucketIDs, d.Info.ID)
+		}
+		ids = append(ids, bucketIDs)
+	}
+	assert.Equal(t, [][]int{{1}, {2, 3}, {4, 5}}, ids)
 }
 
 func TestDeckBuckets_BucketSizeLargerThanDrafts(t *testing.T) {
