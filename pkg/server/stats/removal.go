@@ -117,7 +117,8 @@ var removalOverrides = map[string]removalOverride{
 }
 
 // Scryfall oracle tags that sort removal by how it works. Cards carry every
-// tag above their own, so burn-creature also implies removal-creature.
+// tag above their own, so burn-creature also implies removal-creature. Only
+// this file reads these; tags other packages read are types.Role* constants.
 const (
 	tagSpotRemoval      = "spot-removal"
 	tagRemovalExile     = "removal-exile"
@@ -227,7 +228,11 @@ func classifyRemoval(c types.Card) RemovalProfile {
 // score, since the opponent picks the creature or replays it.
 func removalKind(c types.Card) (string, bool) {
 	isSpot := c.HasRole(tagSpotRemoval) && c.HasRole(types.RoleRemovalCreature)
+
+	// The first case that matches decides, so a card tagged with two kinds
+	// takes the earlier one.
 	switch {
+	// An edict never scores, even when tagged as spot removal.
 	case c.HasRole(tagRemovalSacrifice):
 		return "edict", false
 	case isSpot && (c.HasRole(tagRemovalFight) || c.HasRole(tagOneSidedFight)):
@@ -240,6 +245,8 @@ func removalKind(c types.Card) (string, bool) {
 		return "destroy", true
 	case isSpot && c.HasRole(types.RoleRemovalToughness):
 		return "shrink", true
+
+	// Bounce never scores either, since the creature can be cast again.
 	case c.HasRole(tagRemovalBounce):
 		return "tempo", false
 	case isSpot && c.HasRole(tagRemovalTuck):
@@ -248,6 +255,8 @@ func removalKind(c types.Card) (string, bool) {
 		// An aura or effect that stops the creature without removing it,
 		// such as Prison Term or Lignify.
 		return "pacify", true
+
+	// Only removal that isn't spot removal gets this far.
 	case c.HasRole(types.RoleSweeper):
 		return "sweeper", false
 	}
