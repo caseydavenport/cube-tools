@@ -1,16 +1,13 @@
-// The Colors charts: how often each color group is built over time, and each
-// group's win rate against the cube average.
+// The Colors chart of each group's win rate against the cube average.
 
 import React from 'react'
-import { Colors, CUBE_AVG_WIN_PERCENT, guildColor } from "../../utils/Colors.js"
-import { bucketXScale } from "../../utils/Buckets.js"
-import { Line, Bar } from 'react-chartjs-2'
+import { CUBE_AVG_WIN_PERCENT } from "../../utils/Colors.js"
+import { Bar } from 'react-chartjs-2'
 import { chartTooltip, currentChartTheme, deltaFill, withAlpha, zeroLineGrid } from "../../theme/chartTheme.js"
 import { winRateMuted } from "../../components/kit/winRate.js"
 import { colorName } from "../../utils/colorNames.js"
 import { intervalDataset } from "../deckstats/deckChartHelpers.js"
 import { colorIsDisplayed } from "./ColorStatsTable.js"
-import { seriesFor } from "./colorTrendModel.js"
 import { COLORS_COPY } from "./copy.js"
 import "../stats.css"
 
@@ -121,48 +118,6 @@ export function ColorPerformanceDeltaChart(input) {
       <div className="colors-rate-chart">
         <Bar options={options} data={data} />
       </div>
-    </div>
-  )
-}
-
-// lineColor is a color group's line color: its own color for one color, its
-// guild or shard color for more.
-function lineColor(group) {
-  if (group.length === 1) {
-    return Colors.get(group)
-  }
-  return guildColor(group)
-}
-
-// ColorTrendChart draws one line per group in groups: the chosen measure in
-// each time bucket of bucketSize drafts.
-export function ColorTrendChart({ buckets, groups, measure, bucketSize }) {
-  const labels = buckets.map(bucket => bucket.start)
-  const datasets = groups.map(group => ({
-    label: colorName(group),
-    data: seriesFor(buckets, group, measure),
-    borderColor: lineColor(group),
-    backgroundColor: lineColor(group),
-    hoverBorderWidth: 4,
-    spanGaps: false,
-  }))
-
-  const options = {
-    responsive: true,
-    borderWidth: 3,
-    maintainAspectRatio: false,
-    scales: { x: bucketXScale, y: { min: 0 } },
-    hover: { mode: 'dataset' },
-    elements: { point: { hitRadius: 10 } },
-    plugins: {
-      subtitle: { display: true, text: COLORS_COPY.rateCharts.bucketCaption(bucketSize) },
-      legend: { labels: { font: { size: "16pt" } } },
-    },
-  }
-
-  return (
-    <div className="stats-main-chart">
-      <Line height={"300px"} options={options} data={{ labels, datasets }} />
     </div>
   )
 }

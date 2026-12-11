@@ -66,7 +66,6 @@ export const COLORS_COPY = {
     intervalLabel: "Interval",
     intervalTooltip: ({ low, high }) => `Raw win % interval: ${low}% to ${high}%`,
 
-    bucketCaption: (bucketSize) => `Each point covers ${bucketSize} drafts`,
   },
 
   // ColorMatchupHeatmap.js: the heatmap's title, notes and cell popover.

@@ -98,6 +98,7 @@ func main() {
 	cubeRoute("GET /api/{cube}/cards/search", server.CardSearchHandler())
 	cubeRoute("GET /api/{cube}/stats/color-matchups", stats.ColorMatchupHandler(deckStore, provider))
 	cubeRoute("GET /api/{cube}/stats/colors-played", stats.ColorsPlayedHandler(deckStore, provider))
+	cubeRoute("GET /api/{cube}/stats/color-history", stats.ColorHistoryHandler(deckStore, provider))
 	cubeRoute("GET /api/{cube}/stats/color-methods", stats.ColorMethodsHandler(deckStore, provider))
 	cubeRoute("POST /api/{cube}/stats/pivot", stats.PivotHandler(deckStore, provider))
 	cubeRoute("GET /api/{cube}/stats/removal", stats.RemovalHandler(deckStore, provider))

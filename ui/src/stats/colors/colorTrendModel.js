@@ -9,12 +9,13 @@ export const TRIO_COLORS = ["WUB", "WUR", "WUG", "WBR", "WBG", "WRG", "UBR", "UB
 // more than five to choose from, so the lines stay readable.
 export const MAX_PICKED = 3
 
-// TREND_MEASURES are what the chart can show over time. All are about what
-// gets built, not how it does, since per-color win rates are mostly noise.
+// TREND_MEASURES are what the chart can show over time. Each names a series
+// in the color history response.
 export const TREND_MEASURES = [
-  { value: "builds", label: "Build %", field: "build_percent" },
-  { value: "pick_percentage", label: "Pick %", field: "total_pick_percentage" },
-  { value: "splash", label: "Avg deck devotion", field: "average_deck_percentage" },
+  { value: "win", label: "Win %" },
+  { value: "build", label: "Build %" },
+  { value: "pick", label: "Pick %" },
+  { value: "devotion", label: "Avg deck devotion" },
 ]
 
 // groupsFor lists the color groups a color type offers: Mono, Dual, Trio, or
@@ -61,25 +62,41 @@ export function shownGroups(picked, colorData, colorType) {
   return defaultPicks(colorData, colorType)
 }
 
-// measureField is the color row field a measure reads, Build % by default.
-export function measureField(measure) {
-  for (const option of TREND_MEASURES) {
-    if (option.value === measure) {
-      return option.field
+// historyDomain is the shared y-axis range, in percent, for the given series:
+// it spans every draft's dot, curve and range with some room, rounded out to
+// tens, so panels compare at a glance and no dot sits at a false value.
+export function historyDomain(seriesList) {
+  let lo = Infinity
+  let hi = -Infinity
+  for (const series of seriesList) {
+    for (const point of series.points || []) {
+      lo = Math.min(lo, point.value)
+      hi = Math.max(hi, point.value)
+    }
+    for (const point of series.curve) {
+      if (point === null) {
+        continue
+      }
+      const low = series.has_range ? point.low || 0 : point.value
+      const high = series.has_range ? point.high || 0 : point.value
+      lo = Math.min(lo, low)
+      hi = Math.max(hi, high)
     }
   }
-  return TREND_MEASURES[0].field
+  if (lo === Infinity) {
+    return [0, 100]
+  }
+  return [Math.max(0, Math.floor((lo - 5) / 10) * 10), Math.min(100, Math.ceil((hi + 5) / 10) * 10)]
 }
 
-// seriesFor is one group's values across the time buckets, null where a
-// bucket has no decks of that group so the line breaks instead of dropping.
-export function seriesFor(buckets, group, measure) {
-  const field = measureField(measure)
-  return buckets.map(bucket => {
-    const row = (bucket.data || {})[group]
-    if (!row) {
-      return null
+// yearTicks marks the first draft of each year, as { index, label } pairs.
+export function yearTicks(drafts) {
+  const ticks = []
+  drafts.forEach((draft, index) => {
+    const year = draft.date.slice(0, 4)
+    if (index === 0 || drafts[index - 1].date.slice(0, 4) !== year) {
+      ticks.push({ index, label: year })
     }
-    return row[field]
   })
+  return ticks
 }

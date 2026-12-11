@@ -548,3 +548,49 @@
 .colors-heatmap-table {
   width: 100%;
 }
+
+.colors-history-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(520px, 1fr));
+  gap: 24px;
+}
+
+.colors-history-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.colors-history-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.colors-history-plot {
+  position: relative;
+}
+
+.colors-history-tooltip {
+  position: absolute;
+  pointer-events: none;
+  border: 1px solid;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  z-index: 2;
+}
+
+.colors-history-tooltip-title {
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.colors-history-slider {
+  width: 200px;
+}

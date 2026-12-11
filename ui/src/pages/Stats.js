@@ -83,7 +83,7 @@ export function StatsViewer(props) {
 
   const {
     decks, decksLoaded, cube, archetypeMatchups, cardData, cardSearch,
-    colorMatchupData, colorsPlayedData, colorMethodsData,
+    colorMatchupData, colorsPlayedData, colorMethodsData, colorHistoryData,
     parsed, graphData, failed, deckCharts,
   } = data;
 
@@ -91,7 +91,7 @@ export function StatsViewer(props) {
   const {
     bucketSize,
     manaValue, setManaValue, selectedBucket, setSelectedBucket, colorTypeSelection, setColorTypeSelection,
-    colorSortBy, setColorSortBy, colorMode, setColorMode, colorMirrors, setColorMirrors, colorCheckboxes, setColorCheckboxes,
+    colorSortBy, setColorSortBy, colorMode, setColorMode, colorMirrors, setColorMirrors, colorSmoothness, setColorSmoothness, colorCheckboxes, setColorCheckboxes,
     cardWidgetSelection, setCardWidgetSelection, minDrafts, setMinDrafts, minGames, setMinGames,
     winConfidence, setWinConfidence,
     minPlayers, setMinPlayers, maxPlayers, setMaxPlayers, selectedCard, setSelectedCard,
@@ -169,6 +169,9 @@ export function StatsViewer(props) {
         show={true}
         colorMatchupData={colorMatchupData}
         colorsPlayedData={colorsPlayedData}
+        colorHistoryData={colorHistoryData}
+        colorSmoothness={colorSmoothness}
+        onColorSmoothnessChanged={setColorSmoothness}
         colorMethodsData={colorMethodsData}
         trophyNav={trophyNav}
       />

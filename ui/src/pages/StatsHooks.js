@@ -25,6 +25,7 @@ export function useStatsFilters() {
   const [colorSortBy, setColorSortBy] = useState("build");
   const [colorMode, setColorMode] = useState("exact");
   const [colorMirrors, setColorMirrors] = useState("counted");
+  const [colorSmoothness, setColorSmoothness] = useState(6);
   const [colorCheckboxes, setColorCheckboxes] = useState([false, false, false, false, false]);
   const [cardWidgetSelection, setCardWidgetSelection] = useState("Overview");
   const [minDrafts, setMinDrafts] = useState(0);
@@ -66,7 +67,7 @@ export function useStatsFilters() {
     colorTypeSelection, setColorTypeSelection,
     colorSortBy, setColorSortBy,
     colorMode, setColorMode,
-    colorMirrors, setColorMirrors,
+    colorMirrors, setColorMirrors, colorSmoothness, setColorSmoothness,
     colorCheckboxes, setColorCheckboxes,
     cardWidgetSelection, setCardWidgetSelection,
     minDrafts, setMinDrafts,
@@ -186,7 +187,7 @@ export function useStatsData(filters, props, refresh, view, cardQuery) {
   const match = props.matchStr || "";
   const {
     minDraftSize, cardWidgetColorSelection, minDrafts,
-    minGames, winConfidence, bucketSize, colorMode, colorMirrors, colorTypeSelection,
+    minGames, winConfidence, bucketSize, colorMode, colorMirrors, colorSmoothness, colorTypeSelection,
   } = filters;
 
   // needs reports whether this page shows a source, so its request is skipped otherwise.
@@ -270,6 +271,14 @@ export function useStatsData(filters, props, refresh, view, cardQuery) {
     })).then(response => response.matchups || {}),
     [startDate, endDate, minDraftSize, colorMode, heatmapType, winConfidence, match, refresh], NO_OBJECT);
 
+  // Each color group's measures draft by draft, with the server's smoothed curve.
+  const colorHistorySource = useLoaded(cubeID, needs("colorHistory"),
+    () => fetchJson(statsUrl(cubeID, "color-history", {
+      start: startDate, end: endDate, size: minDraftSize, color_mode: colorMode, mirrors: colorMirrors,
+      smoothness: colorSmoothness, match,
+    })),
+    [startDate, endDate, minDraftSize, colorMode, colorMirrors, colorSmoothness, match, refresh], null);
+
   // Win rate by number of colors played, once per card-count threshold.
   const colorsPlayedSource = useLoaded(cubeID, needs("colorsPlayed"),
     () => fetchJson(statsUrl(cubeID, "colors-played", {
@@ -288,7 +297,8 @@ export function useStatsData(filters, props, refresh, view, cardQuery) {
   const sources = {
     decks: decksSource, cube: cubeSource, drafts: draftsSource, archetypeMatchups: matchupsSource,
     cardStats: cardStatsSource,
-    colorStats: colorStatsSource, colorStatsOverTime: colorStatsOverTimeSource, colorMatchups: colorMatchupsSource,
+    colorStats: colorStatsSource, colorStatsOverTime: colorStatsOverTimeSource, colorHistory: colorHistorySource,
+    colorMatchups: colorMatchupsSource,
     colorsPlayed: colorsPlayedSource, colorMethods: colorMethodsSource,
     archetypeStats: archetypeStatsSource, archetypeStatsOverTime: archetypeStatsOverTimeSource,
     playerStats: playerStatsSource, deckCharts: deckChartsSource,
@@ -310,6 +320,7 @@ export function useStatsData(filters, props, refresh, view, cardQuery) {
   const playerData = playerStatsSource.value;
   const colorMatchupData = colorMatchupsSource.value;
   const colorsPlayedData = colorsPlayedSource.value;
+  const colorHistoryData = colorHistorySource.value;
   const colorMethodsData = colorMethodsSource.value;
 
   // Derived Data
@@ -354,7 +365,7 @@ export function useStatsData(filters, props, refresh, view, cardQuery) {
 
   return {
     decks, decksLoaded, cube, drafts, archetypeMatchups, cardData, cardSearch,
-    colorData, colorDataBucketed, colorMatchupData, colorsPlayedData, colorMethodsData,
+    colorData, colorDataBucketed, colorMatchupData, colorsPlayedData, colorMethodsData, colorHistoryData,
     parsed, graphData, draftLogs, failed, deckCharts,
   };
 }

@@ -3,15 +3,17 @@
 // in the other files here.
 
 import React from 'react'
-import { MultiSelect } from "@mantine/core"
+import { MultiSelect, Slider } from "@mantine/core"
 import { ChoiceHeader } from "../../components/Dropdown.js"
 import { SectionCard } from "../../components/kit/SectionCard.js"
+import { HoverInfo } from "../../components/kit/HoverInfo.js"
 import { TabNav } from "../../components/PageSections.js"
 import { visibleItems } from "../../utils/dataKinds.js"
 import { colorName } from "../../utils/colorNames.js"
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, SubTitle, Tooltip, Legend } from 'chart.js'
 import { ColorStatsTable, TableHeader } from "./ColorStatsTable.js"
-import { ColorPerformanceDeltaChart, ColorTrendChart, selectedColorRows } from "./ColorRateCharts.js"
+import { ColorPerformanceDeltaChart, selectedColorRows } from "./ColorRateCharts.js"
+import { ColorHistoryCharts } from "./ColorHistoryCharts.js"
 import { ColorMatchupHeatmap } from "./ColorMatchupHeatmap.js"
 import { ColorsPlayedTable } from "./ColorsPlayedTable.js"
 import { ColorMethodsChart } from "./ColorMethodsChart.js"
@@ -227,16 +229,47 @@ function TrendPicker({ colorType, picked, onChange }) {
   )
 }
 
-// TrendCard is the chart over time, titled with its measure, with pickers
-// for the measure and, when needed, which color groups to draw.
+// SMOOTHNESS_TIP explains the smoothness slider.
+const SMOOTHNESS_TIP = "How far the curve reaches: about two thirds of its weight at each draft comes from " +
+  "drafts within this many of it. Each dot is one draft, sized by how many games, decks or cards it had. " +
+  "The shaded band is where the true rate likely sits; the dashed line is the all-time value."
+
+// SmoothnessSlider sets how many drafts on each side the curve averages over.
+// It follows the drag on screen but reports only the released value, so
+// dragging doesn't ask the server for every step along the way.
+function SmoothnessSlider({ value, onChange }) {
+  const [shown, setShown] = React.useState(value)
+  return (
+    <HoverInfo title="Smoothness" info={SMOOTHNESS_TIP}>
+      <div className="colors-trend-controls">
+        <span className="stats-muted-small">Smoothness</span>
+        <Slider
+          className="colors-history-slider"
+          min={1}
+          max={20}
+          value={shown}
+          onChange={setShown}
+          onChangeEnd={onChange}
+          label={drafts => `${drafts} draft${drafts === 1 ? "" : "s"}`}
+          aria-label="Smoothness in drafts"
+        />
+        <span className="stats-muted-small">{shown} draft{shown === 1 ? "" : "s"}</span>
+      </div>
+    </HoverInfo>
+  )
+}
+
+// TrendCard is the chart over time, titled with its measure, with controls
+// for the measure, the smoothness and, when needed, which color groups to draw.
 function TrendCard(input) {
-  const [measure, setMeasure] = React.useState("builds")
+  const [measure, setMeasure] = React.useState("win")
   const [picked, setPicked] = React.useState([])
   const groups = shownGroups(picked, input.parsed.colorData, input.colorTypeSelection)
 
   const controls = (
     <div className="colors-trend-controls">
       <TrendPicker colorType={input.colorTypeSelection} picked={groups} onChange={setPicked} />
+      <SmoothnessSlider value={input.colorSmoothness} onChange={input.onColorSmoothnessChanged} />
       <ChoiceHeader
         label=""
         options={TREND_MEASURES}
@@ -248,11 +281,11 @@ function TrendCard(input) {
 
   return (
     <SectionCard title={measureLabel(measure)} action={controls}>
-      <ColorTrendChart
-        buckets={input.parsed.colorDataBucketed}
+      <ColorHistoryCharts
+        history={input.colorHistoryData}
         groups={groups}
         measure={measure}
-        bucketSize={input.bucketSize}
+        measureLabel={measureLabel(measure)}
       />
     </SectionCard>
   )
