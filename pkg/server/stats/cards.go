@@ -49,7 +49,7 @@ func parseCardsRequest(r *http.Request) *CardStatsRequest {
 	return &p
 }
 
-// CardStatsHandler serves per-card statistics for the requested cube, decks and optional time buckets.
+// CardStatsHandler serves per-card statistics for the requested cube and decks.
 func CardStatsHandler(store storage.DeckStorage, src types.CubeSource) http.Handler {
 	return &cardStatsHandler{q: deckquery.New(store, src)}
 }

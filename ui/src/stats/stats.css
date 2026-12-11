@@ -25,7 +25,7 @@
   overflow-x: auto;
 }
 
-/* The Colors page's color type, bucket and mode controls, above every tab:
+/* The Colors page's color type and mode controls, above every tab:
    the controls on the left, the Open in Charts link on the right. */
 .colors-controls-row {
   display: flex;
