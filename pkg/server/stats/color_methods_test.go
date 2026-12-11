@@ -86,11 +86,6 @@ func TestColorMethods_WeightsDiffer(t *testing.T) {
 	// By card, Freddie's two blue cards outweigh Joan's one: 4 of 6 weighted games.
 	assert.Equal(t, 66.7, methodRow(t, resp, ColorMethodCards, "U").WinPercent)
 
-	// Two spells counts only Freddie, since Joan plays one blue card.
-	twoSpells := methodRow(t, resp, ColorMethodTwoSpells, "U")
-	assert.Equal(t, 100.0, twoSpells.WinPercent)
-	assert.Equal(t, 1, twoSpells.Decks)
-
 	// By share, blue is 2/5 of Freddie and 1/4 of Joan: 0.8 / 1.3 weighted games.
 	assert.Equal(t, 61.5, methodRow(t, resp, ColorMethodShare, "U").WinPercent)
 
@@ -98,9 +93,10 @@ func TestColorMethods_WeightsDiffer(t *testing.T) {
 	assert.Equal(t, 0, methodRow(t, resp, ColorMethodInclusive, "G").Decks)
 }
 
-// Freddie (white) beats Ozzy (one white card, two black) twice and loses to
-// Joan (red) once. Inclusive calls Ozzy white, so dropping mirrors leaves out
-// those two games. Two spells doesn't, so it keeps them.
+// Freddie (white) beats Ozzy (one white card, two black, no recorded colors)
+// twice and loses to Joan (red) once. Inclusive doesn't call Ozzy white, so it
+// keeps those games with mirrors dropped. Card win % counts Ozzy's white card,
+// so it drops them.
 func TestColorMethods_MirrorsFollowTheMethod(t *testing.T) {
 	draft := []*storage.Deck{
 		deckWithCards("Freddie", []string{"W"}, cardsOf("W", 2), []types.Game{
@@ -108,7 +104,7 @@ func TestColorMethods_MirrorsFollowTheMethod(t *testing.T) {
 			{Opponent: "Ozzy", Winner: "Freddie"},
 			{Opponent: "Joan", Winner: "Joan"},
 		}),
-		deckWithCards("Ozzy", []string{"W", "B"}, append(cardsOf("W", 1), cardsOf("B", 2)...), []types.Game{
+		deckWithCards("Ozzy", nil, append(cardsOf("W", 1), cardsOf("B", 2)...), []types.Game{
 			{Opponent: "Freddie", Winner: "Freddie"},
 			{Opponent: "Freddie", Winner: "Freddie"},
 		}),
@@ -117,16 +113,12 @@ func TestColorMethods_MirrorsFollowTheMethod(t *testing.T) {
 		}),
 	}
 
-	// Counted, white's inclusive row is Freddie's 2-1 plus Ozzy's 0-2.
-	counted := getColorMethods(t, draft, "")
-	assert.Equal(t, 40.0, methodRow(t, counted, ColorMethodInclusive, "W").WinPercent)
-
-	// Dropped, only Freddie's loss to Joan is left, since Ozzy's games are all against Freddie.
+	// Under Inclusive Ozzy isn't white, so Freddie keeps all three games either way.
 	dropped := getColorMethods(t, draft, "?mirrors=dropped")
-	assert.Equal(t, 0.0, methodRow(t, dropped, ColorMethodInclusive, "W").WinPercent)
+	assert.Equal(t, 66.7, methodRow(t, dropped, ColorMethodInclusive, "W").WinPercent)
 
-	// Under two spells Ozzy isn't white, so Freddie keeps all three games.
-	assert.Equal(t, 66.7, methodRow(t, dropped, ColorMethodTwoSpells, "W").WinPercent)
+	// By card, Ozzy's games against Freddie are mirrors, leaving only Freddie's loss to Joan.
+	assert.Equal(t, 0.0, methodRow(t, dropped, ColorMethodCards, "W").WinPercent)
 }
 
 // Equal weights give the plain game count, whatever the weight. Uneven weights

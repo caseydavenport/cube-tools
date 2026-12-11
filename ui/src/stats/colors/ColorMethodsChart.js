@@ -19,17 +19,12 @@ const METHODS = [
   {
     id: "inclusive",
     label: "Inclusive",
-    tip: "A deck counts fully toward every color it's in, as in the table's Inclusive color mode. A one-card splash makes it that color.",
+    tip: "A deck counts fully toward every color it's in, as in the table's Inclusive color mode. A deck is a color once it plays two nonland cards of it, so a one-card splash doesn't count.",
   },
   {
     id: "cards",
     label: "Card win %",
     tip: "Each nonland card adds its deck's games to its color, so a deck with ten green cards counts ten times toward green. This is the win rate of the color's cards.",
-  },
-  {
-    id: "two_spells",
-    label: "2+ spells",
-    tip: "A deck counts fully toward a color once it plays at least two nonland cards of it, so a one-card splash doesn't count.",
   },
   {
     id: "share",

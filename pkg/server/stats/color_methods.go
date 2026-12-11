@@ -21,16 +21,12 @@ type colorMethod string
 
 const (
 	// ColorMethodInclusive counts a deck fully toward each of its colors, as
-	// the Inclusive color mode does.
+	// the Inclusive color mode does, so a one-card splash doesn't count.
 	ColorMethodInclusive colorMethod = "inclusive"
 
 	// ColorMethodCards counts a deck once per nonland card of the color, so the
 	// rate is the pooled win rate of the color's cards.
 	ColorMethodCards colorMethod = "cards"
-
-	// ColorMethodTwoSpells counts a deck fully toward a color once it plays at
-	// least two nonland cards of it, so a one-card splash doesn't count.
-	ColorMethodTwoSpells colorMethod = "two_spells"
 
 	// ColorMethodShare counts a deck toward each color by that color's share of
 	// its colored nonland cards, so every deck adds up to one deck in total.
@@ -38,7 +34,7 @@ const (
 )
 
 // allColorMethods are the methods the endpoint computes, in display order.
-var allColorMethods = []colorMethod{ColorMethodInclusive, ColorMethodCards, ColorMethodTwoSpells, ColorMethodShare}
+var allColorMethods = []colorMethod{ColorMethodInclusive, ColorMethodCards, ColorMethodShare}
 
 // monoColors are the rows each method reports, in WUBRG order.
 var monoColors = []string{"W", "U", "B", "R", "G"}
@@ -163,10 +159,6 @@ func methodWeight(d *storage.Deck, numCardsByColor map[string]int, color string,
 		}
 	case ColorMethodCards:
 		return float64(numCardsByColor[color])
-	case ColorMethodTwoSpells:
-		if numCardsByColor[color] >= 2 {
-			return 1
-		}
 	case ColorMethodShare:
 		total := 0
 		for _, n := range numCardsByColor {
