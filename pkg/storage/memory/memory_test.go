@@ -139,7 +139,7 @@ func TestMemoryIndexRoundTrip(t *testing.T) {
 	b := New()
 	idx := &storage.CubeIndex{
 		Drafts: []storage.IndexedDraft{
-			{DraftInfo: storage.DraftInfo{ID: 1, Date: "2024-01-01"}, HasLog: true, Decks: []storage.IndexedDeck{{ID: 1}}},
+			{DraftLabel: storage.DraftLabel{ID: 1, Date: "2024-01-01"}, HasLog: true, Decks: []storage.IndexedDeck{{ID: 1}}},
 		},
 	}
 	b.SeedIndex("conf", idx)

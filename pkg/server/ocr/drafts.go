@@ -91,7 +91,7 @@ func hasBoxes(boxesByPhoto map[string][]Box) bool {
 // report, rather than failing the whole listing.
 func summarizeDraft(dataRoot, cube string, draft drafts.Draft, players []PlayerSummary) DraftSummary {
 	summary := DraftSummary{
-		Draft:   storage.NewDraftInfo(draft.DraftMetadata),
+		Draft:   storage.NewDraftLabel(draft.DraftMetadata),
 		Players: len(players),
 	}
 	for _, player := range players {
@@ -154,7 +154,7 @@ func DraftDetailHandler(dataRoot string) http.Handler {
 			return
 		}
 		writeJSON(rw, DraftWithPlayers{
-			Draft:   storage.NewDraftInfo(draft.DraftMetadata),
+			Draft:   storage.NewDraftLabel(draft.DraftMetadata),
 			Players: players,
 		})
 	})

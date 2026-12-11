@@ -14,7 +14,7 @@ func makeDeck(player string, draftID int, date string, games []types.Game) *stor
 	d.Player = player
 	d.Date = date
 	d.Metadata.DraftID = draftID
-	d.Draft = storage.DraftInfo{ID: draftID, Date: date}
+	d.Draft = storage.DraftLabel{ID: draftID, Date: date}
 	d.Games = games
 	return d
 }

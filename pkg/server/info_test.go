@@ -48,7 +48,7 @@ func TestCubeInfoHandlerReportsDataKinds(t *testing.T) {
 			cube: "polyverse",
 			seed: func(b *memory.Backend) {
 				b.Seed("polyverse", infoDeck("Ozzy"))
-				b.SeedIndex("polyverse", &storage.CubeIndex{Drafts: []storage.IndexedDraft{{DraftInfo: storage.DraftInfo{ID: 1}}}})
+				b.SeedIndex("polyverse", &storage.CubeIndex{Drafts: []storage.IndexedDraft{{DraftLabel: storage.DraftLabel{ID: 1}}}})
 			},
 			want: `{"writable":true,"decks":true,"results":false,"pick_logs":false,"archetypes":false,"sideboards":false}`,
 		},
@@ -61,7 +61,7 @@ func TestCubeInfoHandlerReportsDataKinds(t *testing.T) {
 				d.MacroArchetype = "aggro"
 				d.Sideboard = []types.Card{{Name: "Pyroblast"}}
 				b.Seed("polyverse", d)
-				b.SeedIndex("polyverse", &storage.CubeIndex{Drafts: []storage.IndexedDraft{{DraftInfo: storage.DraftInfo{ID: 1}, HasLog: true}}})
+				b.SeedIndex("polyverse", &storage.CubeIndex{Drafts: []storage.IndexedDraft{{DraftLabel: storage.DraftLabel{ID: 1}, HasLog: true}}})
 			},
 			want: `{"writable":true,"decks":true,"results":true,"pick_logs":true,"archetypes":true,"sideboards":true}`,
 		},

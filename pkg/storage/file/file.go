@@ -59,7 +59,7 @@ func (b *Backend) RawDecks(cube string) ([]*storage.Deck, error) {
 		if !ok {
 			continue
 		}
-		info := storage.NewDraftInfo(draft.DraftMetadata)
+		info := storage.NewDraftLabel(draft.DraftMetadata)
 		for _, d := range loaded {
 			deck := &storage.Deck{Deck: *d}
 			deck.DraftSize = seats
@@ -245,7 +245,7 @@ func (b *Backend) Index(cube string) (*storage.CubeIndex, error) {
 		if !ok {
 			continue
 		}
-		indexed := storage.IndexedDraft{DraftInfo: storage.NewDraftInfo(draft.DraftMetadata), HasLog: draft.HasLog()}
+		indexed := storage.IndexedDraft{DraftLabel: storage.NewDraftLabel(draft.DraftMetadata), HasLog: draft.HasLog()}
 		for _, d := range decks {
 			indexed.Decks = append(indexed.Decks, storage.IndexedDeck{ID: d.ID})
 		}

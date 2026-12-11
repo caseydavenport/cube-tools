@@ -41,16 +41,16 @@ type PlayerSummary struct {
 // DraftWithPlayers is a draft's details and the summary of each player with
 // photos, in seat order.
 type DraftWithPlayers struct {
-	Draft   storage.DraftInfo `json:"draft"`
-	Players []PlayerSummary   `json:"players"`
+	Draft   storage.DraftLabel `json:"draft"`
+	Players []PlayerSummary    `json:"players"`
 }
 
 // DraftSummary is one row of the OCR draft list: the draft's details and counts
 // of its players by state.
 type DraftSummary struct {
-	Draft     storage.DraftInfo `json:"draft"`
-	Players   int               `json:"players"`
-	Confirmed int               `json:"confirmed"`
+	Draft     storage.DraftLabel `json:"draft"`
+	Players   int                `json:"players"`
+	Confirmed int                `json:"confirmed"`
 
 	// Conflicts is the number of over-count/unknown discrepancies from the
 	// pool-vs-cube check, surfaced as a warning badge on the draft list.

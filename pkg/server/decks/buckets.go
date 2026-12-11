@@ -32,7 +32,7 @@ func (b *Bucket) Start() string {
 
 // Draft is the decks from a single draft event, with the event's details.
 type Draft struct {
-	Info  storage.DraftInfo
+	Info  storage.DraftLabel
 	Decks []*storage.Deck
 }
 

@@ -141,7 +141,7 @@ func TestFileRawDecksCarryDraftInfo(t *testing.T) {
 	assert.NoError(t, err)
 	assert.NotEmpty(t, got)
 	for _, d := range got {
-		assert.Equal(t, storage.DraftInfo{ID: 1, Date: "2024-01-01", EventName: "Conf", EventCode: "local"}, d.Draft)
+		assert.Equal(t, storage.DraftLabel{ID: 1, Date: "2024-01-01", EventName: "Conf", EventCode: "local"}, d.Draft)
 	}
 }
 

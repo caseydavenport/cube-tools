@@ -40,12 +40,12 @@ type Deck struct {
 	DraftSize int `json:"draft_size"`
 
 	// Draft describes the draft the deck was played in, for display.
-	Draft DraftInfo `json:"draft"`
+	Draft DraftLabel `json:"draft"`
 }
 
-// DraftInfo is the part of a draft's metadata clients need to label and order
+// DraftLabel is the part of a draft's metadata clients need to label and order
 // it: its ID, date, and event details.
-type DraftInfo struct {
+type DraftLabel struct {
 	ID        int    `json:"id"`
 	Date      string `json:"date"`
 	EventName string `json:"event_name,omitempty"`
@@ -53,9 +53,9 @@ type DraftInfo struct {
 	Flight    string `json:"flight,omitempty"`
 }
 
-// NewDraftInfo picks the display fields out of a draft's metadata.
-func NewDraftInfo(m types.DraftMetadata) DraftInfo {
-	return DraftInfo{ID: m.ID, Date: m.Date, EventName: m.EventName, EventCode: m.EventCode, Flight: m.Flight}
+// NewDraftLabel picks the display fields out of a draft's metadata.
+func NewDraftLabel(m types.DraftMetadata) DraftLabel {
+	return DraftLabel{ID: m.ID, Date: m.Date, EventName: m.EventName, EventCode: m.EventCode, Flight: m.Flight}
 }
 
 // Stats is a deck's match and game tallies, with whether it won a trophy or

@@ -277,6 +277,6 @@ func TestCubeCobraDraftIDsByDate(t *testing.T) {
 		t.Fatal(err)
 	}
 	if idx.Drafts[0].EventName != "Earlier" || idx.Drafts[0].ID != 1 {
-		t.Errorf("first indexed draft = %+v, want Earlier with id 1", idx.Drafts[0].DraftInfo)
+		t.Errorf("first indexed draft = %+v, want Earlier with id 1", idx.Drafts[0].DraftLabel)
 	}
 }

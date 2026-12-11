@@ -132,7 +132,7 @@ func (b *Backend) CreateDraft(cube string, meta types.DraftMetadata, snapshot *t
 	for _, d := range decks {
 		cp := copyDeck(d)
 		cp.Metadata.DraftID = id
-		cp.Draft = storage.NewDraftInfo(meta)
+		cp.Draft = storage.NewDraftLabel(meta)
 		b.decks[cube] = append(b.decks[cube], cp)
 	}
 	b.snapshots[draftKey(cube, id)] = snapshot

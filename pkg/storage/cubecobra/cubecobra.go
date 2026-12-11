@@ -165,7 +165,7 @@ func (b *Backend) RawDecks(cube string) ([]*storage.Deck, error) {
 // under.
 type numberedRecord struct {
 	rec  analysisRecord
-	info storage.DraftInfo
+	info storage.DraftLabel
 }
 
 // numberRecords gives each record a draft ID, numbering them 1..N by date and
@@ -181,7 +181,7 @@ func numberRecords(recs []analysisRecord) []numberedRecord {
 	})
 	out := make([]numberedRecord, len(sorted))
 	for i, rec := range sorted {
-		out[i] = numberedRecord{rec: rec, info: storage.DraftInfo{
+		out[i] = numberedRecord{rec: rec, info: storage.DraftLabel{
 			ID:        i + 1,
 			Date:      time.UnixMilli(rec.Date).UTC().Format("2006-01-02"),
 			EventName: rec.Name,
@@ -255,7 +255,7 @@ func (b *Backend) Index(cube string) (*storage.CubeIndex, error) {
 	}
 	out := &storage.CubeIndex{}
 	for _, nr := range numberRecords(data.Records) {
-		draft := storage.IndexedDraft{DraftInfo: nr.info}
+		draft := storage.IndexedDraft{DraftLabel: nr.info}
 		for i := range nr.rec.Players {
 			draft.Decks = append(draft.Decks, storage.IndexedDeck{ID: i + 1})
 		}

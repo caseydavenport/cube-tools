@@ -9,7 +9,7 @@ type CubeIndex struct {
 // IndexedDraft is one draft in the index: its display fields, flattened into
 // the JSON, plus whether it has a draft log and which decks it holds.
 type IndexedDraft struct {
-	DraftInfo
+	DraftLabel
 	HasLog bool          `json:"has_log"`
 	Decks  []IndexedDeck `json:"decks"`
 }
