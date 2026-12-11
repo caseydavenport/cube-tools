@@ -168,16 +168,26 @@ func (c spotCard) bestCoverage() (float64, float64, bool) {
 	return bestCube, bestPlayed, found
 }
 
-// median returns the middle value, the mean of the two middle values for an
-// even count, or -1 for no values. It rounds to one decimal place.
+// median returns exactMedian rounded to one decimal place for display, or -1
+// for no values.
 func median(values []float64) float64 {
+	if len(values) == 0 {
+		return -1
+	}
+	return round1(exactMedian(values))
+}
+
+// exactMedian returns the middle value, the mean of the two middle values for
+// an even count, or -1 for no values. It doesn't round, so a cutoff computed
+// from it isn't moved by display rounding.
+func exactMedian(values []float64) float64 {
 	if len(values) == 0 {
 		return -1
 	}
 	sorted := slices.Sorted(slices.Values(values))
 	mid := len(sorted) / 2
 	if len(sorted)%2 == 1 {
-		return round1(sorted[mid])
+		return sorted[mid]
 	}
-	return round1((sorted[mid-1] + sorted[mid]) / 2)
+	return (sorted[mid-1] + sorted[mid]) / 2
 }

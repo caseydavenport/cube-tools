@@ -198,7 +198,7 @@ func markRarelyTogether(stats []PackageStat) {
 	if len(rates) == 0 {
 		return
 	}
-	cutoff := rarelyTogetherShare * median(rates)
+	cutoff := rarelyTogetherShare * exactMedian(rates)
 	for i := range stats {
 		if stats[i].Has3 >= rarelyTogetherMinDecks && stats[i].CameTogether < cutoff {
 			stats[i].RarelyTogether = true

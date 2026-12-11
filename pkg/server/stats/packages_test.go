@@ -403,3 +403,29 @@ func TestPackageIndex_EmptyListsNotNull(t *testing.T) {
 		assert.Contains(t, body, `"`+field+`":[`, field)
 	}
 }
+
+// TestMarkRarelyTogether_CutoffUsesTheExactMedian checks the cutoff against
+// rates whose median a one-decimal rounding would move: 0.25 rounds up to 0.3,
+// and 0.04 rounds down to 0.
+func TestMarkRarelyTogether_CutoffUsesTheExactMedian(t *testing.T) {
+	flagged := func(rates ...float64) []string {
+		var stats []PackageStat
+		for i, rate := range rates {
+			stats = append(stats, PackageStat{Name: fmt.Sprint(i), Has3: rarelyTogetherMinDecks, CameTogether: rate})
+		}
+		markRarelyTogether(stats)
+		names := []string{}
+		for _, s := range stats {
+			if s.RarelyTogether {
+				names = append(names, s.Name)
+			}
+		}
+		return names
+	}
+
+	// The cutoff is half of 0.25, so 0.13 is above it.
+	assert.Empty(t, flagged(0.25, 0.25, 0.13))
+
+	// The cutoff is half of 0.04, so 0.01 is below it.
+	assert.Equal(t, []string{"2"}, flagged(0.04, 0.04, 0.01))
+}
