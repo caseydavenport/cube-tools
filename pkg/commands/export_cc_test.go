@@ -3,6 +3,7 @@ package commands
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 
@@ -111,4 +112,51 @@ func TestBuildCCRecordNoTrophyWithoutWins(t *testing.T) {
 	decks := []*types.Deck{{Player: "Freddie"}, {Player: "Ozzy"}}
 
 	require.Empty(t, buildCCRecord(newDraft(t), decks).Trophy)
+}
+
+// TestUpdateCCRecordReportsRejectedParts checks that a trophy or round update
+// Cube Cobra rejects comes back as an error naming it, while the other parts
+// still go through.
+func TestUpdateCCRecordReportsRejectedParts(t *testing.T) {
+	var mu sync.Mutex
+	var paths []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		paths = append(paths, r.URL.Path)
+		mu.Unlock()
+		if strings.Contains(r.URL.Path, "/trophy/") || strings.Contains(r.URL.Path, "/round/") {
+			w.WriteHeader(http.StatusForbidden)
+		}
+	}))
+	defer srv.Close()
+	oldURL := ccBaseURL
+	ccBaseURL = srv.URL
+	defer func() { ccBaseURL = oldURL }()
+
+	record := ccRecord{Trophy: []string{"Freddie"}, Matches: []CCRound{{}, {}}}
+	err := updateCCRecord(srv.Client(), "rec9", record)
+	require.ErrorContains(t, err, "trophy")
+	require.ErrorContains(t, err, "round 1")
+	require.ErrorContains(t, err, "round 2")
+	require.NotContains(t, err.Error(), "overview")
+	require.Len(t, paths, 4, "every part is still sent")
+}
+
+// TestUpdateCCRecordAcceptsOKAndRedirect checks that Cube Cobra's success
+// answers, a 200 or a redirect, aren't reported as failures.
+func TestUpdateCCRecordAcceptsOKAndRedirect(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.URL.Path, "/round/") {
+			w.Header().Set("Location", "/cube/record/rec9")
+			w.WriteHeader(http.StatusFound)
+		}
+	}))
+	defer srv.Close()
+	oldURL := ccBaseURL
+	ccBaseURL = srv.URL
+	defer func() { ccBaseURL = oldURL }()
+
+	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	record := ccRecord{Trophy: []string{"Freddie"}, Matches: []CCRound{{}}}
+	require.NoError(t, updateCCRecord(client, "rec9", record))
 }

@@ -2,6 +2,7 @@ package commands
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -129,10 +130,11 @@ func exportToCC(draft drafts.Draft) {
 	}
 
 	record := buildCCRecord(draft, decks)
+	var updateErr error
 	if draft.CubeCobraRecord == "" {
 		draft.CubeCobraRecord = createCCRecord(client, draft, record)
 	} else {
-		updateCCRecord(client, draft.CubeCobraRecord, record)
+		updateErr = updateCCRecord(client, draft.CubeCobraRecord, record)
 	}
 	record.ID = draft.CubeCobraRecord
 
@@ -141,6 +143,12 @@ func exportToCC(draft drafts.Draft) {
 		uploadCCDeck(client, record, i+1, deck)
 	}
 
+	// The decks still upload after a failed record edit, but the export
+	// shouldn't then claim it all went through.
+	if updateErr != nil {
+		logrus.WithError(updateErr).Errorf("Export finished, but Cube Cobra rejected parts of the record: %s/cube/record/%s", ccBaseURL, record.ID)
+		return
+	}
 	logrus.Infof("Export complete! Record: %s/cube/record/%s", ccBaseURL, record.ID)
 }
 
@@ -318,47 +326,46 @@ func createCCRecord(client *http.Client, draft drafts.Draft, record ccRecord) st
 
 // updateCCRecord replaces the overview, trophy and every round of the existing
 // record recordID with record's. Cube Cobra edits each part with its own
-// request, and a failed one is logged, so the rest still go through.
-func updateCCRecord(client *http.Client, recordID string, record ccRecord) {
-	logrus.Infof("Using existing record %s, updating overview...", recordID)
-
-	resp, err := postCCForm(client, "/cube/records/edit/overview/"+recordID, map[string]any{"record": record})
-	if err != nil {
-		logrus.WithError(err).Warn("Failed to update record overview")
-	} else {
-		logClose(resp.Body, "overview response body")
-		if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusFound {
-			logrus.Warnf("Failed to update record overview: status %d", resp.StatusCode)
-		} else {
-			logrus.Infof("Updated record overview for %s", recordID)
+// request, so a failed one doesn't stop the rest; the failures come back
+// together as one error.
+func updateCCRecord(client *http.Client, recordID string, record ccRecord) error {
+	logrus.Infof("Using existing record %s, updating it...", recordID)
+	var failures []error
+	edit := func(part, path string, fields map[string]any) {
+		if err := postCCEdit(client, path, fields); err != nil {
+			logrus.WithError(err).Warnf("Failed to update the %s of %s", part, recordID)
+			failures = append(failures, fmt.Errorf("%s: %w", part, err))
+			return
 		}
+		logrus.Infof("Updated the %s of %s", part, recordID)
 	}
 
+	edit("overview", "/cube/records/edit/overview/"+recordID, map[string]any{"record": record})
 	if len(record.Trophy) > 0 {
-		logrus.Infof("Updating trophies for %s...", recordID)
-		resp, err := postCCForm(client, "/cube/records/edit/trophy/"+recordID, map[string]any{"trophy": record.Trophy})
-		if err != nil {
-			logrus.WithError(err).Warn("Failed to update trophies")
-		} else {
-			logClose(resp.Body, "trophy response body")
-			logrus.Infof("Updated trophies for %s", recordID)
-		}
+		edit("trophy", "/cube/records/edit/trophy/"+recordID, map[string]any{"trophy": record.Trophy})
 	}
-
 	for i, round := range record.Matches {
-		logrus.Infof("Updating match results for round %d of %s...", i+1, recordID)
 		fields := map[string]any{
 			"round":      round,
 			"roundIndex": fmt.Sprintf("%d", i),
 		}
-		resp, err := postCCForm(client, "/cube/records/edit/round/edit/"+recordID, fields)
-		if err != nil {
-			logrus.WithError(err).Warnf("Failed to update match results for round %d", i+1)
-			continue
-		}
-		logClose(resp.Body, "round response body")
-		logrus.Infof("Updated matches for round %d", i+1)
+		edit(fmt.Sprintf("round %d", i+1), "/cube/records/edit/round/edit/"+recordID, fields)
 	}
+	return errors.Join(failures...)
+}
+
+// postCCEdit posts one record edit to Cube Cobra. Cube Cobra answers a saved
+// edit with a 200 or a redirect, so any other status is an error.
+func postCCEdit(client *http.Client, path string, fields map[string]any) error {
+	resp, err := postCCForm(client, path, fields)
+	if err != nil {
+		return err
+	}
+	logClose(resp.Body, "record edit response body")
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusFound {
+		return fmt.Errorf("status %d", resp.StatusCode)
+	}
+	return nil
 }
 
 // uploadCCDeck uploads a deck as the record's player number userIndex. A deck
